@@ -3877,8 +3877,8 @@
 +}
 --- /dev/null
 +++ b/apps/winmac/src/phone/backup.rs
-@@ -0,0 +1,89 @@
-+//! Called before any game thread can write. Keep every snapshot until the user removes it.
+@@ -0,0 +1,228 @@
++//! Called before any game thread can write. Publish a verified snapshot before retiring the previous one.
 +use anyhow::{Context, Result, ensure};
 +use std::fs;
 +use std::path::{Path, PathBuf};
@@ -3902,7 +3902,41 @@
 +    Ok(())
 +}
 +
++// Only consider Sidekick's original Unix-nanosecond names and directory layout.
++// Leave renamed archives, incomplete copies and unexpected contents alone.
++fn automatic(path: &Path) -> Result<bool> {
++    let Some(id) = path
++        .file_name()
++        .and_then(|n| n.to_str())
++        .and_then(|n| n.strip_prefix("before-"))
++    else {
++        return Ok(false);
++    };
++    if id.len() != 19
++        || !id.bytes().all(|b| b.is_ascii_digit())
++        || !fs::symlink_metadata(path)?.is_dir()
++    {
++        return Ok(false);
++    }
++    let mut found = false;
++    for entry in fs::read_dir(path)? {
++        let entry = entry?;
++        if entry.file_name() == ".DS_Store" && entry.file_type()?.is_file() {
++            continue;
++        }
++        if entry.file_name() != "saves" || !entry.file_type()?.is_dir() {
++            return Ok(false);
++        }
++        found = true;
++    }
++    Ok(found)
++}
++
 +pub(super) fn snapshot(saves: &Path) -> Result<Option<PathBuf>> {
++    snapshot_with(saves, copy_verified)
++}
++
++fn snapshot_with(saves: &Path, copy: fn(&Path, &Path) -> Result<()>) -> Result<Option<PathBuf>> {
 +    if !saves.try_exists()? {
 +        return Ok(None);
 +    }
@@ -3917,10 +3951,57 @@
 +        fs::symlink_metadata(&backups)?.is_dir(),
 +        "expected a real backup directory"
 +    );
++    // Capture candidates first so simultaneous launches cannot retire each other's new copy.
++    let mut previous = Vec::new();
++    for entry in fs::read_dir(&backups)? {
++        let path = entry?.path();
++        if automatic(&path)? {
++            previous.push(path);
++        }
++    }
 +    let id = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
 +    let work = backups.join(format!("partial-{id}"));
 +    let completed = backups.join(format!("before-{id}"));
 +    fs::create_dir(&work)?;
++    let result = copy_tree(saves, title, &work, copy).and_then(|has_files| {
++        if has_files {
++            fs::rename(&work, &completed)?;
++        }
++        Ok(has_files)
++    });
++    if !matches!(result, Ok(true)) {
++        // An empty save tree must never displace a usable backup.
++        let _ = fs::remove_dir_all(&work);
++        return result.map(|_| None);
++    }
++    for path in previous {
++        if let Err(err) = retire(&path) {
++            eprintln!("Sidekick could not retire {}: {err}", path.display());
++        }
++    }
++    Ok(Some(completed))
++}
++
++fn retire(path: &Path) -> Result<()> {
++    if automatic(path)? {
++        // A partially deleted copy must never be offered as a complete restore point.
++        let retired = path.with_file_name(format!(
++            "retired-{}",
++            path.file_name().unwrap().to_string_lossy()
++        ));
++        fs::rename(path, &retired)?;
++        fs::remove_dir_all(retired)?;
++    }
++    Ok(())
++}
++
++fn copy_tree(
++    saves: &Path,
++    title: &Path,
++    work: &Path,
++    copy: fn(&Path, &Path) -> Result<()>,
++) -> Result<bool> {
++    let mut has_files = false;
 +    for entry in walkdir::WalkDir::new(saves).follow_links(false) {
 +        let entry = entry?;
 +        let source = entry.path();
@@ -3932,19 +4013,19 @@
 +                entry.file_type().is_file(),
 +                "unexpected link or special file in saves"
 +            );
-+            copy_verified(source, &dest)
-+                .with_context(|| format!("copying {}", source.display()))?;
++            has_files |= entry.file_name() != ".DS_Store" && entry.metadata()?.len() > 0;
++            copy(source, &dest).with_context(|| format!("copying {}", source.display()))?;
 +        }
 +    }
-+    fs::rename(&work, &completed)?;
-+    Ok(Some(completed))
++    Ok(has_files)
 +}
 +
 +#[test]
-+fn snapshots_are_separate_and_dont_follow_links() -> Result<()> {
++fn rolling_backup_preserves_the_last_good_copy() -> Result<()> {
 +    let id = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
 +    let root = std::env::temp_dir().join(format!("sidekick-test-{id}"));
 +    let saves = root.join("saves");
++    let backups = root.join("sidekick-backups");
 +    assert!(snapshot(&saves)?.is_none());
 +    fs::create_dir_all(saves.join("user one"))?;
 +    let file = saves.join("user one/slot");
@@ -3955,15 +4036,73 @@
 +    assert!(fs::read(first.join("saves/empty"))?.is_empty());
 +    assert_eq!(fs::read(first.join("saves/large"))?, vec![35_u8; 347_664]);
 +    fs::write(&file, b"second")?;
-+    let second = snapshot(&saves)?.unwrap();
++    assert!(
++        snapshot_with(&saves, |_, dest| {
++            fs::write(dest, b"incomplete")?;
++            anyhow::bail!("simulated verification failure")
++        })
++        .is_err()
++    );
++    assert_eq!(fs::read_dir(&backups)?.count(), 1);
 +    assert_eq!(fs::read(first.join("saves/user one/slot"))?, b"first");
++    fs::rename(&saves, root.join("aside"))?;
++    fs::create_dir(&saves)?;
++    fs::write(saves.join(".DS_Store"), b"metadata")?;
++    fs::write(saves.join("empty"), [])?;
++    assert!(snapshot(&saves)?.is_none());
++    assert!(first.is_dir());
++    fs::remove_dir_all(&saves)?;
++    fs::rename(root.join("aside"), &saves)?;
++    let second = snapshot(&saves)?.unwrap();
++    assert!(!first.exists());
++    assert_eq!(fs::read_dir(&backups)?.count(), 1);
 +    assert_eq!(fs::read(second.join("saves/user one/slot"))?, b"second");
 +    #[cfg(unix)]
 +    {
 +        std::os::unix::fs::symlink(&root, saves.join("cycle"))?;
 +        assert!(snapshot(&saves).is_err());
 +        assert_eq!(fs::read(file)?, b"second");
++        assert!(second.is_dir());
 +    }
++    fs::remove_dir_all(root)?;
++    Ok(())
++}
++
++#[test]
++fn upgrade_retires_only_completed_automatic_backups() -> Result<()> {
++    let id = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
++    let root = std::env::temp_dir().join(format!("sidekick-upgrade-{id}"));
++    let saves = root.join("saves");
++    let backups = root.join("sidekick-backups");
++    fs::create_dir_all(&saves)?;
++    fs::write(saves.join("slot"), b"current")?;
++    let old = ["before-1700000000000000001", "before-1700000000000000002"];
++    let keep = [
++        "before-manual",
++        "partial-1700000000000000003",
++        "before-1700000000000000004",
++    ];
++    for name in old.into_iter().chain(keep) {
++        fs::create_dir_all(backups.join(name).join("saves"))?;
++        fs::write(backups.join(name).join("saves/slot"), b"old")?;
++    }
++    fs::write(backups.join(old[0]).join(".DS_Store"), b"metadata")?;
++    fs::write(backups.join(keep[2]).join("notes"), b"personal")?;
++    #[cfg(unix)]
++    std::os::unix::fs::symlink(
++        backups.join(keep[0]),
++        backups.join("before-1700000000000000005"),
++    )?;
++    let new = snapshot(&saves)?.unwrap();
++    assert_eq!(fs::read(new.join("saves/slot"))?, b"current");
++    for name in old {
++        assert!(!backups.join(name).exists());
++    }
++    for name in keep {
++        assert_eq!(fs::read(backups.join(name).join("saves/slot"))?, b"old");
++    }
++    #[cfg(unix)]
++    assert!(backups.join("before-1700000000000000005").is_symlink());
 +    fs::remove_dir_all(root)?;
 +    Ok(())
 +}
@@ -6729,7 +6868,7 @@
 +}
 --- /dev/null
 +++ b/docs/sidekick.md
-@@ -0,0 +1,72 @@
+@@ -0,0 +1,76 @@
 +# Sidekick for WinMac 0.1.9
 +
 +Open **WinMac.app → Play**, check **Enable Sidekick**, then click **Play game**. This preference starts off and saves with your launcher profile. Uncheck it before the next launch for a regular session. Use Metal with In-game settings (F10) enabled and PC or Legacy controls.
@@ -6785,7 +6924,11 @@
 +
 +**Repeated presses** during a trip do not queue another move. Once a return succeeds, the spot is cleared. Further presses show “No teleport to undo”. If a return fails, the spot stays available for a retry. If you keep pressing Undo as an outbound trip finishes, the next press after arrival can start the return.
 +
-+Use a separate manual story save. Cash, attributes and gameplay outcomes can persist after disabling or removing Sidekick. Before starting a supported Sidekick session, WinMac copies the existing saves directory under the configured title data folder into `sidekick-backups/before-<timestamp>/saves`. The timestamp uses Unix nanoseconds. A backup error stops the launch. For a restore, quit WinMac, move the current saves directory aside and copy a complete backup’s saves directory into its place. Folders named partial- are incomplete. Old backups stay until you remove them.
++Keep a separate manual story save. Cash, attributes and gameplay outcomes can persist after disabling or removing Sidekick. Before each supported launch with Sidekick enabled, WinMac copies existing saves to `sidekick-backups/before-<timestamp>/saves` in the title data folder. It verifies every file before removing older automatic backups. A copy or verification failure stops startup and preserves the previous backup. Disabling or uninstalling Sidekick leaves the backup in place.
++
++**Upgrading from 0.1.2 or earlier?** Move any backups you want to keep outside `sidekick-backups` before launching with Sidekick enabled. The first successful backup replaces older automatic copies.
++
++**Restore before the next Sidekick launch.** Quit the game and WinMac, move the current `saves` folder somewhere safe and copy the entire `saves` folder from the completed `before-` folder into its place. Skip `partial-` and `retired-` folders.
 +
 +## Compatibility and credits
 +

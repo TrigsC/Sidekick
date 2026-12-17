@@ -2,9 +2,9 @@
 
 Sidekick adds an **S** icon to the in-game phone in story mode. Open it to refill health and armor, toggle God Mode, manage ammo and focus, clear a pursuit, repair a vehicle, add cash, adjust physical attributes or travel to a waypoint.
 
-**0.1.2 preview** requires a configured [WinMac 0.1.9 release](https://github.com/sahib453/WinMac/releases/tag/v0.1.9), Apple Silicon, Xcode Command Line Tools and your own compatible Series 1.0.2.1 game.
+**0.1.3 preview** requires a configured [WinMac 0.1.9 release](https://github.com/sahib453/WinMac/releases/tag/v0.1.9), Apple Silicon, Xcode Command Line Tools and your own compatible Series 1.0.2.1 game.
 
-[**Download Sidekick 0.1.2 for Mac**](https://github.com/TrigsC/Sidekick/releases/download/v0.1.2/Sidekick-0.1.2-preview-WinMac-0.1.9.zip) · [SHA-256 checksum](https://github.com/TrigsC/Sidekick/releases/download/v0.1.2/Sidekick-0.1.2-preview-WinMac-0.1.9.zip.sha256) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.2)
+[**Download Sidekick 0.1.3 for Mac**](https://github.com/TrigsC/Sidekick/releases/download/v0.1.3/Sidekick-0.1.3-preview-WinMac-0.1.9.zip) · [SHA-256 checksum](https://github.com/TrigsC/Sidekick/releases/download/v0.1.3/Sidekick-0.1.3-preview-WinMac-0.1.9.zip.sha256) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.3)
 
 ## Install
 
@@ -14,7 +14,17 @@ Sidekick adds an **S** icon to the in-game phone in story mode. Open it to refil
 4. Open **WinMac.app → Play**, check **Enable Sidekick** and start the game.
 5. In free roam press D-pad Up or the Up Arrow. Select **S** on the fourth row.
 
-The preview is unsigned. Read the [Mac installation guide](package/Read%20Me.txt) for the verification prompt, controls, backups and troubleshooting. Sidekick backs up existing saves before play. Cash, stats and story progress can persist after you disable or uninstall it.
+The preview is unsigned. Read the [Mac installation guide](package/Read%20Me.txt) for the verification prompt, controls, backups and troubleshooting.
+
+## One rolling backup
+
+Before each supported launch with **Enable Sidekick** checked, WinMac copies your existing saves and verifies every file. Only then does it replace the previous automatic backup. If copying or verification fails, startup stops and your previous backup stays intact. Turning Sidekick off or uninstalling it leaves the backup alone.
+
+**Keep a separate manual save.** The backup captures the start of your most recent session. If you save a change you regret, restore the backup **before launching with Sidekick again**. Cash, stats and story progress can persist.
+
+**Upgrading from 0.1.2 or earlier?** Move any automatic backups you want to keep outside `sidekick-backups` before your first launch with Sidekick enabled. Once the new copy is verified, Sidekick removes older automatic copies, including those made by previous versions.
+
+To restore, quit the game and WinMac. In the title’s data folder, move the current `saves` folder somewhere safe. Copy the entire `saves` folder from `sidekick-backups/before-<timestamp>/` into its place. [How to find the backup](package/Read%20Me.txt)
 
 ## Updates and removal
 

@@ -15,7 +15,7 @@
     "apps/winmac/src/ifruit/screen.rs": "8a4ea99c1448e80e7e0ff4f55189389e76c368cf3d42ae0ca846fbd258fb6e89",
     "apps/winmac/src/phone.rs": "9d3ccd3302cf52c8fcdf70a7d662ed8f192fa291a8d4cd45671ea02125dea1f9",
     "apps/winmac/src/phone/appearance.rs": "e0a1f252d61c0be1334800714c8bd8bd2f17783bdebcbcb3c29f1dc8894e41fc",
-    "apps/winmac/src/phone/backup.rs": "c8a36631cf9421e51f686eaca974b28fbf305506e07a101bb28d5e9b5e27e85e",
+    "apps/winmac/src/phone/backup.rs": "d9e9c137eccabc61cdeba675aa233f48aa0113206dff53b03a9eae67a4f0a2f4",
     "apps/winmac/src/phone/fitness.rs": "9fedeb6ca922305140f72659f2f5a36d45157ed6040395bfcf356b7e940c6eae",
     "apps/winmac/src/phone/gear.rs": "8356821a752aa609a2aab9ef4d4ffc0b2eec77a17f6e650c3cdcc4587f605171",
     "apps/winmac/src/phone/travel.rs": "d12c363d4b24f2502d4177830cd8f3dbf047231c067b7c905510dd68a6367ace",
@@ -26,7 +26,7 @@
     "crates/winmac-hle/src/settings.rs": "35f9a5fd741d6a88c6935b5b5058c90ce382563bbf91900315f35d6e8c14515a",
     "crates/winmac-hle/src/settings/menu.rs": "d536a2d27015b862b5e34669da06ba435a8bb9bf003060c373a3a2a58e1caa55",
     "crates/winmac-hle/src/settings/phone.rs": "a2213f5353cab841893479c9c8966cc278f4f2a45110ced93e34fa9c7a596142",
-    "docs/sidekick.md": "e1a9555f7c9fef470fa1e05298abd9020c6d533b831f322471f535dbbec7f74c",
+    "docs/sidekick.md": "6bb31d270e5f2ab8f0b4fd3da4da509612f7f5a092703a53dec502ffe725577d",
     "tools/macos/launcher/App.swift": "fd59d3b9691d513d5b8b7b28c541b4e0a8a44f41717811793df2a796fef7e87d",
     "tools/macos/launcher/Launch.swift": "bcf432e2590c19c724733f01a4acc23850e1daa05005d2713f8ec41ebe5c15d8",
     "tools/macos/tests/Launcher.swift": "36419356350055598c69c8b9710654e6917989fc5afb973d39a7bf3dd81b7fd6"
@@ -54,8 +54,8 @@
     "tools/macos/tests/Launcher.swift": "c2d9ba21991673abf0077d7e32980bc4af48d063dc741ac897fba4aebcb14865"
   },
   "patches": {
-    "Sidekick.patch": "abfb8aae6195a44b5ca184d8b563c66b126248af6c4eb82f28bb020751a725ff"
+    "Sidekick.patch": "93166056421a3231df20f1d4f51760c665018b13c0638273e539245e3f05f02e"
   },
-  "version": "0.1.2",
+  "version": "0.1.3",
   "winmac": "0.1.9"
 }

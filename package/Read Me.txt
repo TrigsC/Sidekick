@@ -1,4 +1,4 @@
-Sidekick 0.1.2 preview  •  WinMac 0.1.9
+Sidekick 0.1.3 preview  •  WinMac 0.1.9
 
 Sidekick adds story mode shortcuts to your in-game phone. You’ll still
 launch the game from WinMac.
@@ -34,7 +34,7 @@ Install Sidekick
    path, press Command-Shift-G in the picker, paste it, then press Return
    and click Choose.
 
-5. Wait for Terminal to report “Sidekick 0.1.2 installed” or “Sidekick 0.1.2
+5. Wait for Terminal to report “Sidekick 0.1.3 installed” or “Sidekick 0.1.3
    is already installed”. Open WinMac.app from the folder you chose.
 
 
@@ -83,6 +83,10 @@ Update or remove Sidekick
 -------------------------
 Quit the game and WinMac before each change.
 
+• Before upgrading from 0.1.2 or earlier, move any backups you want to
+  keep outside sidekick-backups. The first verified backup with the new
+  version replaces older automatic copies.
+
 • Sidekick update — Extract the new ZIP into its own folder. Run the new
   “Install or Update Sidekick.command” and choose the same WinMac folder.
   The installer replaces the old version. Leave WinMac.app in place.
@@ -106,6 +110,12 @@ Missing S icon? Check Enable Sidekick. In Graphics, turn on In-game settings
 (F10). In Controls, set Control layout to PC or Legacy. Both support
 controllers. Restart the game and try again in free roam.
 
+One rolling backup — Before each supported launch with Sidekick enabled,
+WinMac copies existing saves and checks every file before removing older
+automatic copies. Turning Sidekick off or uninstalling it keeps the backup.
+If you save an unwanted change, restore before the next Sidekick launch.
+Keep a separate manual save for progress you want to protect long term.
+
 Backup failed? Sidekick stops startup if it can’t verify the copy. Check
 free disk space and write access to the game’s data folder. If you’re on
 0.1.0, update to this preview first.
@@ -118,7 +128,7 @@ future logs, check Keep session log in bench-logs on Play before launching.
 Restore a backup — Quit the game and WinMac. In the title’s data folder
 (usually 7952987A), move the current saves folder somewhere safe. Copy
 the entire saves folder from sidekick-backups/before-<timestamp> into
-the title’s data folder. Skip partial- folders. Backups stay until you
-remove them. Keep a separate copy of important saves.
+the title’s data folder. Use only a completed before- folder. Skip any
+partial- or retired- folders.
 
 For the full list of shortcuts, open docs/sidekick.md in the WinMac folder.
