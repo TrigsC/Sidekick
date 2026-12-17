@@ -1,0 +1,124 @@
+Sidekick 0.1.2 preview  •  WinMac 0.1.9
+
+Sidekick adds story mode shortcuts to your in-game phone. You’ll still
+launch the game from WinMac.
+
+You’ll need an Apple Silicon Mac, the Xcode Command Line Tools and a working
+WinMac 0.1.9 release with your own Series 1.0.2.1 game.
+
+Make a separate manual save before trying Sidekick. It uses your usual
+story saves. Cash, physical attributes and mission progress can stay in
+a save even after you turn Sidekick off.
+
+
+Install Sidekick
+----------------
+1. Exit the game, then press Command-Q in WinMac to quit the launcher.
+
+2. Download the Sidekick ZIP for your WinMac version. In Finder, open
+   Downloads and double-click the ZIP. If Safari already unpacked it,
+   open the Sidekick folder. Keep Support beside the two command files.
+
+3. Double-click “Install or Update Sidekick.command”. Terminal opens.
+   No typing is needed. If macOS blocks the command, see “If Apple can’t
+   verify the installer” below, then continue at step 4.
+
+4. In the folder picker, select the folder that contains BOTH WinMac.app
+   and setup.sh. Click Choose. Your folder may have a different name.
+
+       WinMac/              ← Choose this folder
+           WinMac.app
+           setup.sh
+
+   If the picker is hidden, look behind Terminal. If you know the folder
+   path, press Command-Shift-G in the picker, paste it, then press Return
+   and click Choose.
+
+5. Wait for Terminal to report “Sidekick 0.1.2 installed” or “Sidekick 0.1.2
+   is already installed”. Open WinMac.app from the folder you chose.
+
+
+Play and open the phone
+-----------------------
+1. On WinMac’s Play screen, check Enable Sidekick below the Play game
+   button. The box starts unchecked. WinMac remembers your choice.
+
+2. Click Play game. At the Shader warm-up prompt, click Start game.
+   The first launch after an install or update can take a few minutes.
+
+3. Load your story save. In free roam, press D-pad Up or the Up Arrow.
+   From the phone’s top-left icon, move down three times. Select the S on
+   the fourth row. Look for God Mode and Clear wanted at the top.
+
+                      PlayStation       Xbox        Keyboard
+   Select             Cross (×)         A           Enter
+   Back               Circle (○)        B           Backspace
+
+Use Up and Down to browse. Use Left and Right to choose a cash amount or
+switch between Teleport and Undo. God Mode starts off each time you play.
+
+To play without Sidekick, quit the game, uncheck Enable Sidekick and launch
+again.
+
+
+If Apple can’t verify the installer
+-----------------------------------
+This preview is unsigned. The rebuilt launcher is signed locally and has
+no Apple notarization. Continue only if you trust the source and the alert
+says Apple can’t verify the file. Stop if macOS reports malware or damage.
+
+1. Click Done on the warning.
+2. Open Apple menu → System Settings → Privacy & Security. Scroll to Security.
+3. Find “Install or Update Sidekick.command”. Check the filename, then
+   click Open Anyway. Some versions of macOS show Open first.
+4. Confirm Open Anyway for that command and authenticate if prompted.
+   When the folder picker appears, return to installation step 4.
+
+The button appears for about an hour after you try opening the file.
+If it’s gone, try opening the command again. Leave the general security
+settings unchanged. Apple’s guide is at https://support.apple.com/en-us/102445
+
+
+Update or remove Sidekick
+-------------------------
+Quit the game and WinMac before each change.
+
+• Sidekick update — Extract the new ZIP into its own folder. Run the new
+  “Install or Update Sidekick.command” and choose the same WinMac folder.
+  The installer replaces the old version. Leave WinMac.app in place.
+
+• WinMac update — Check for a compatible Sidekick release first. WinMac’s
+  updater removes Sidekick. Install the matching Sidekick version afterward.
+
+• Uninstall — Run “Uninstall Sidekick.command” from the matching download.
+  Choose the same WinMac folder. Keep tools/.sidekick intact until removal
+  finishes. The uninstaller restores the launcher and source files. Your
+  saves and backups stay in place.
+
+
+Troubleshooting and backups
+---------------------------
+Missing checkbox? Open WinMac.app from the folder you chose in step 4.
+If Terminal reports a version mismatch or edited files, keep your files
+and use a clean, compatible WinMac release in a separate folder.
+
+Missing S icon? Check Enable Sidekick. In Graphics, turn on In-game settings
+(F10). In Controls, set Control layout to PC or Legacy. Both support
+controllers. Restart the game and try again in free roam.
+
+Backup failed? Sidekick stops startup if it can’t verify the copy. Check
+free disk space and write access to the game’s data folder. If you’re on
+0.1.0, update to this preview first.
+
+Find a backup — Before each supported Sidekick session, WinMac copies
+existing saves. While WinMac is open, choose Session → Show log in Finder.
+Open the log and search for “save backup” to find the exact path. To keep
+future logs, check Keep session log in bench-logs on Play before launching.
+
+Restore a backup — Quit the game and WinMac. In the title’s data folder
+(usually 7952987A), move the current saves folder somewhere safe. Copy
+the entire saves folder from sidekick-backups/before-<timestamp> into
+the title’s data folder. Skip partial- folders. Backups stay until you
+remove them. Keep a separate copy of important saves.
+
+For the full list of shortcuts, open docs/sidekick.md in the WinMac folder.

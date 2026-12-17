@@ -1,0 +1,18 @@
+# Only the reviewed sources, documentation and notices belong in Git.
+*
+!/.gitignore
+!/README.md
+!/LICENSE
+!/tools/
+!/tools/release.py
+!/package/
+!/package/Read Me.txt
+!/package/Install or Update Sidekick.command
+!/package/Uninstall Sidekick.command
+!/package/Support/
+!/package/Support/Credits.txt
+!/package/Support/Kerosene-LICENSE.txt
+!/package/Support/NOTICE
+!/package/Support/Sidekick.patch
+!/package/Support/installer.py
+!/package/Support/manifest.json
