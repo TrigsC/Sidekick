@@ -6,6 +6,13 @@ Sidekick adds an **S** icon to the in-game phone in story mode. Open it to refil
 
 [**Download Sidekick 0.1.3 for Mac**](https://github.com/TrigsC/Sidekick/releases/download/v0.1.3/Sidekick-0.1.3-preview-WinMac-0.1.9.zip) · [SHA-256 checksum](https://github.com/TrigsC/Sidekick/releases/download/v0.1.3/Sidekick-0.1.3-preview-WinMac-0.1.9.zip.sha256) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.3)
 
+<p align="center">
+  <a href="docs/screenshots/home-screen.jpg"><img src="docs/screenshots/home-screen.jpg" width="32%" alt="The pink Sidekick S icon on the fourth row of the in-game phone"></a>
+  <a href="docs/screenshots/quick-actions.jpg"><img src="docs/screenshots/quick-actions.jpg" width="32%" alt="Quick actions, Teleport and Undo side by side, and three cash amounts"></a>
+  <a href="docs/screenshots/physical-attributes.jpg"><img src="docs/screenshots/physical-attributes.jpg" width="32%" alt="Physical attributes with strength, cardio and weight controls"></a>
+</p>
+<p align="center"><em>Home screen · Quick actions · Physical attributes</em></p>
+
 ## Install
 
 1. Make a separate manual save. Quit the game and WinMac.

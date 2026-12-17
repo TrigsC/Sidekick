@@ -16,3 +16,8 @@
 !/package/Support/Sidekick.patch
 !/package/Support/installer.py
 !/package/Support/manifest.json
+!/docs/
+!/docs/screenshots/
+!/docs/screenshots/home-screen.jpg
+!/docs/screenshots/quick-actions.jpg
+!/docs/screenshots/physical-attributes.jpg

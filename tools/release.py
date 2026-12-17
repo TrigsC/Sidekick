@@ -14,6 +14,12 @@ PAYLOAD = (
     'Support/installer.py', 'Support/manifest.json', 'Support/Sidekick.patch',
     'Support/Credits.txt', 'Support/Kerosene-LICENSE.txt', 'Support/NOTICE',
 )
+# Reviewed README captures stay out of the player ZIP.
+SCREENSHOTS = {
+    'docs/screenshots/home-screen.jpg': '7fb8e8316978af7f16e259287e1541bc8a239649aab956e4c3ba587b54b5c98e',
+    'docs/screenshots/quick-actions.jpg': 'a8d8cdb8feb00bbf93c12576c0ff809be2c0cebcc892c3b6b6d3f0953e7b16ae',
+    'docs/screenshots/physical-attributes.jpg': '701e2e26a221bc007a294974c551f3f8332dd0cb8b6af9d058349eaa8f7a5ee7',
+}
 REPO = {'.gitignore', 'README.md', 'LICENSE', 'tools/release.py'} | {
     'package/' + name for name in PAYLOAD
 }
@@ -51,11 +57,15 @@ def review():
     if (ROOT/'.git').exists():
         names = subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT)
         listed = set(names.decode().rstrip('\0').split('\0'))
-        require(listed == REPO, 'Review the Git file list before releasing.')
+        require(listed == REPO | set(SCREENSHOTS), 'Review the Git file list before releasing.')
     # Check the staged snapshot as well as the working files before shipping.
     if (ROOT/'.git').exists():
         clean = subprocess.run(['git', 'diff', '--quiet', '--'], cwd=ROOT)
         require(clean.returncode == 0, 'Review and stage pending edits before packaging.')
+    for name, expected in SCREENSHOTS.items():
+        path = ROOT/name
+        require(path.resolve() == path and path.is_file() and digest(path.read_bytes()) == expected,
+                'Review the README screenshot ' + name)
     files = {}
     for name in sorted(REPO):
         path = ROOT/name
