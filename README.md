@@ -1,17 +1,17 @@
 # Sidekick for WinMac
 
-Sidekick adds an **S** icon to the in-game phone in story mode. Open it to refill health and armor, toggle God Mode, manage ammo and focus, clear a pursuit, repair a vehicle, add cash, adjust physical attributes or travel to a waypoint.
+Sidekick adds an **S** icon to the in-game phone in story mode. Open it to refill health and armor, toggle God Mode, manage ammo and focus, clear a pursuit, repair a vehicle, add cash, adjust physical attributes or travel to a waypoint. In **Bond & crime**, you can change Jason and Lucia’s relationship and edit their criminal profiles.
 
-**Published 0.1.3 preview** requires a configured [WinMac 0.1.9 release](https://github.com/sahib453/WinMac/releases/tag/v0.1.9), Apple Silicon, Xcode Command Line Tools and your own compatible Series 1.0.2.1 game.
+**Sidekick 0.1.4 preview** requires a configured [WinMac 0.1.10 release](https://github.com/sahib453/WinMac/releases/tag/v0.1.10), Apple Silicon, Xcode Command Line Tools and your own compatible Series 1.0.2.1 game.
 
-[**Download Sidekick 0.1.3 for Mac**](https://github.com/TrigsC/Sidekick/releases/download/v0.1.3/Sidekick-0.1.3-preview-WinMac-0.1.9.zip) · [SHA-256 checksum](https://github.com/TrigsC/Sidekick/releases/download/v0.1.3/Sidekick-0.1.3-preview-WinMac-0.1.9.zip.sha256) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.3)
+[**Download Sidekick 0.1.4 for Mac**](https://github.com/TrigsC/Sidekick/releases/download/v0.1.4/Sidekick-0.1.4-preview-WinMac-0.1.10.zip) · [SHA-256 checksum](https://github.com/TrigsC/Sidekick/releases/download/v0.1.4/Sidekick-0.1.4-preview-WinMac-0.1.10.zip.sha256) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.4)
 
 **Updated WinMac and lost the Enable Sidekick checkbox?** [How to get Sidekick back](#after-a-winmac-update).
 
 | WinMac version | Sidekick version | Where to get it |
 | --- | --- | --- |
-| 0.1.10 | 0.1.4 preview | Development source in this branch. Check [Releases](https://github.com/TrigsC/Sidekick/releases) for a ZIP ending in `-WinMac-0.1.10.zip`. |
-| 0.1.9 | 0.1.3 preview | Use the 0.1.3 download above. |
+| 0.1.10 | 0.1.4 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.4/Sidekick-0.1.4-preview-WinMac-0.1.10.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.4) |
+| 0.1.9 | 0.1.3 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.3/Sidekick-0.1.3-preview-WinMac-0.1.9.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.3) |
 
 Each installer checks the exact WinMac version. If you don’t see a matching ZIP, you can keep playing without Sidekick.
 
@@ -25,7 +25,7 @@ Each installer checks the exact WinMac version. If you don’t see a matching ZI
 ## Install
 
 1. Make a separate manual save. Quit the game and WinMac.
-2. Download the Sidekick preview ZIP from **Releases**. Extract it in Finder and keep the **Support** folder beside the commands.
+2. Download the ZIP for your WinMac version from the table above. Extract it in Finder and keep the **Support** folder beside the commands.
 3. Double-click **Install or Update Sidekick.command**. Choose the folder containing both **WinMac.app** and **setup.sh**. Wait for the installer to finish.
 4. Open **WinMac.app → Play**, check **Enable Sidekick** and start the game.
 5. In free roam press D-pad Up or the Up Arrow. Select **S** on the fourth row.
@@ -39,8 +39,6 @@ In free roam, open **Sidekick → Bond & crime** below Physical attributes. Jaso
 Each character has a separate criminal profile. Select **+** on Jason’s or Lucia’s row to improve it toward **Professional**, or **−** to move toward **Psycho**. Use **Apply** to confirm or **Reset** to discard pending changes. To end an active chase, use **Clear wanted** on the main screen.
 
 **Make a separate manual save first.** The game can autosave the relationship and both criminal profiles after you select **Apply**. **Reset** only discards pending edits.
-
-These controls are in the 0.1.4 development build. The 0.1.3 download above does not include them.
 
 ## One rolling backup
 
