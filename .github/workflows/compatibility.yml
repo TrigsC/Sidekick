@@ -1,0 +1,25 @@
+name: WinMac compatibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 14 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - name: Review the Sidekick file list and patch
+        run: python3 -I tools/release.py --check
+      - name: Check the supported and latest WinMac releases
+        run: python3 -I tools/check_winmac.py

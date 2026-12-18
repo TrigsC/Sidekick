@@ -20,14 +20,15 @@ SCREENSHOTS = {
     'docs/screenshots/quick-actions.jpg': 'a8d8cdb8feb00bbf93c12576c0ff809be2c0cebcc892c3b6b6d3f0953e7b16ae',
     'docs/screenshots/physical-attributes.jpg': '701e2e26a221bc007a294974c551f3f8332dd0cb8b6af9d058349eaa8f7a5ee7',
 }
-REPO = {'.gitignore', 'README.md', 'LICENSE', 'tools/release.py'} | {
+REPO = {'.gitignore', 'README.md', 'LICENSE', 'tools/release.py',
+        'tools/check_winmac.py', '.github/workflows/compatibility.yml'} | {
     'package/' + name for name in PAYLOAD
 }
 # Review any new file or patch destination before extending these lists.
 TARGETS = {
     'apps/winmac/src/' + name + '.rs' for name in (
         'run', 'ifruit', 'ifruit/rbf', 'ifruit/screen', 'phone', 'phone/appearance',
-        'phone/backup', 'phone/fitness', 'phone/gear', 'phone/travel')
+        'phone/backup', 'phone/fitness', 'phone/gear', 'phone/story', 'phone/travel')
 } | {
     'crates/winmac-gpu/src/overlay.rs', 'crates/winmac-gpu/src/overlay/phone.rs',
     'crates/winmac-hle/src/modules/gameinput.rs', 'crates/winmac-hle/src/settings.rs',

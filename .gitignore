@@ -21,3 +21,7 @@
 !/docs/screenshots/home-screen.jpg
 !/docs/screenshots/quick-actions.jpg
 !/docs/screenshots/physical-attributes.jpg
+!/tools/check_winmac.py
+!/.github/
+!/.github/workflows/
+!/.github/workflows/compatibility.yml

@@ -1,10 +1,10 @@
-Sidekick 0.1.3 preview  •  WinMac 0.1.9
+Sidekick 0.1.4 preview  •  WinMac 0.1.10
 
 Sidekick adds story mode shortcuts to your in-game phone. You’ll still
 launch the game from WinMac.
 
 You’ll need an Apple Silicon Mac, the Xcode Command Line Tools and a working
-WinMac 0.1.9 release with your own Series 1.0.2.1 game.
+WinMac 0.1.10 release with your own Series 1.0.2.1 game.
 
 Make a separate manual save before trying Sidekick. It uses your usual
 story saves. Cash, physical attributes and mission progress can stay in
@@ -34,7 +34,7 @@ Install Sidekick
    path, press Command-Shift-G in the picker, paste it, then press Return
    and click Choose.
 
-5. Wait for Terminal to report “Sidekick 0.1.3 installed” or “Sidekick 0.1.3
+5. Wait for Terminal to report “Sidekick 0.1.4 installed” or “Sidekick 0.1.4
    is already installed”. Open WinMac.app from the folder you chose.
 
 
@@ -56,6 +56,15 @@ Play and open the phone
 
 Use Up and Down to browse. Use Left and Right to choose a cash amount or
 switch between Teleport and Undo. God Mode starts off each time you play.
+
+Bond & crime — In free roam, choose Bond & crime under Physical attributes.
+Jason and Lucia share a relationship score. Press − or + to adjust it in
+five-point steps within the current story limits. Each character has a
+separate criminal profile. Use + to improve it toward Professional or −
+to worsen it toward Psycho. Choose Apply to confirm, or Reset to discard
+pending changes. Back also discards pending edits. The game can autosave
+the relationship and criminal profiles after you choose Apply.
+For an active chase, use Clear wanted on the main screen.
 
 To play without Sidekick, quit the game, uncheck Enable Sidekick and launch
 again.
@@ -110,7 +119,7 @@ stay in place. There’s no need to restore a save or run the old uninstaller.
 1. Check the version at the bottom of WinMac’s sidebar.
 2. Visit https://github.com/TrigsC/Sidekick/releases and match the WinMac
    version in the ZIP filename exactly. For example, WinMac 0.1.10 needs
-   a ZIP ending in -WinMac-0.1.10.zip. This package is for 0.1.9 only.
+   a ZIP ending in -WinMac-0.1.10.zip, like this one.
 3. If there’s no match, keep playing without Sidekick until a compatible
    release is available. Leave the old launcher and patch files in the
    updater’s backup folder.

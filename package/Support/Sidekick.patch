@@ -1,6 +1,6 @@
 --- /dev/null
 +++ b/apps/winmac/src/ifruit.rs
-@@ -0,0 +1,772 @@
+@@ -0,0 +1,1003 @@
 +// SPDX-License-Identifier: GPL-3.0-or-later
 +// Adapted from ScymicX/iFruit-Store (host/src), commit
 +// 14f6c29498a6ca0c9d50134ff44606d490d0b2b6. See docs/sidekick.md.
@@ -13,12 +13,13 @@
 +
 +use rbf::RbfDoc;
 +use std::time::{Duration, Instant};
-+use winmac_hle::settings::phone::{Action, Attributes};
++use winmac_hle::settings::phone::{Action, Attributes, Story};
 +
 +#[derive(Clone, Copy, Debug, PartialEq)]
 +enum Shortcut {
 +    God,
 +    Fitness,
++    Story,
 +    Adjust(usize, i8),
 +    Apply,
 +    Reset,
@@ -38,7 +39,7 @@
 +    }
 +}
 +
-+const QUICK: [Button; 8] = [
++const QUICK: [Button; 9] = [
 +    Button {
 +        event: "SIDEKICK_GOD",
 +        title: "God Mode",
@@ -87,6 +88,12 @@
 +        hint: "Strength, cardio & weight",
 +        shortcut: Shortcut::Fitness,
 +    },
++    control(
++        "SIDEKICK_STORY",
++        "Bond & crime",
++        "Relationship and profiles",
++        Shortcut::Story,
++    ),
 +];
 +const TRAVEL: [Button; 2] = [
 +    Button {
@@ -166,11 +173,135 @@
 +    ),
 +];
 +
++const STORY: [Button; 8] = [
++    control(
++        "SK_BOND_DEC",
++        "-",
++        "Lower relationship",
++        Shortcut::Adjust(0, -1),
++    ),
++    control(
++        "SK_BOND_INC",
++        "+",
++        "Raise relationship",
++        Shortcut::Adjust(0, 1),
++    ),
++    control(
++        "SK_JASON_DEC",
++        "-",
++        "Worsen Jason's profile",
++        Shortcut::Adjust(1, -1),
++    ),
++    control(
++        "SK_JASON_INC",
++        "+",
++        "Improve Jason's profile",
++        Shortcut::Adjust(1, 1),
++    ),
++    control(
++        "SK_LUCIA_DEC",
++        "-",
++        "Worsen Lucia's profile",
++        Shortcut::Adjust(2, -1),
++    ),
++    control(
++        "SK_LUCIA_INC",
++        "+",
++        "Improve Lucia's profile",
++        Shortcut::Adjust(2, 1),
++    ),
++    control(
++        "SK_STORY_RESET",
++        "Reset",
++        "Discard pending changes",
++        Shortcut::Reset,
++    ),
++    control(
++        "SK_STORY_APPLY",
++        "Apply",
++        "Confirm these changes",
++        Shortcut::Apply,
++    ),
++];
++#[derive(Default)]
++struct StoryDraft {
++    before: Option<Story>,
++    values: [u8; 3],
++    labels: [String; 3],
++    range: String,
++}
++impl StoryDraft {
++    fn load(&mut self, story: Story) {
++        self.before = Some(story);
++        self.values = story.values();
++        let [low, high] = story.bounds;
++        self.range = if story.locked {
++            "Relationship locked".into()
++        } else {
++            format!("Story range  {low} - {high}")
++        };
++        self.update();
++    }
++    fn update(&mut self) {
++        let Some(s) = self.before else { return };
++        self.labels[0] = format!("{} / 100", self.values[0]);
++        for i in 1..=2 {
++            self.labels[i] = if s.records[i - 1].is_none() {
++                "Unavailable"
++            } else {
++                [
++                    "Irredeemable",
++                    "Psycho",
++                    "Violent",
++                    "Hardened",
++                    "Professional",
++                ][self.values[i] as usize]
++            }
++            .into();
++        }
++    }
++    fn adjust(&mut self, i: usize, step: i8) -> &'static str {
++        let Some(s) = self.before else {
++            return "Reopen in free roam";
++        };
++        let old = self.values[i];
++        let new = if i == 0 {
++            if s.locked {
++                return "Story locked";
++            }
++            old.saturating_add_signed(step * 5)
++                .clamp(s.bounds[0], s.bounds[1])
++        } else {
++            if s.records[i - 1].is_none() {
++                return "Profile unavailable";
++            }
++            old.saturating_add_signed(step)
++                .clamp(s.values()[i].min(1), 4)
++        };
++        if old == new {
++            return if i == 0 {
++                "Story limit"
++            } else if step > 0 {
++                "Best profile"
++            } else {
++                "Lowest profile"
++            };
++        }
++        self.values[i] = new;
++        self.update();
++        if self.values == s.values() {
++            "No changes"
++        } else {
++            "Select Apply to confirm"
++        }
++    }
++}
++
 +fn main_buttons() -> impl Iterator<Item = &'static Button> {
 +    QUICK.iter().chain(TRAVEL.iter()).chain(WALLET.iter())
 +}
 +fn buttons() -> impl Iterator<Item = &'static Button> {
-+    main_buttons().chain(FIT.iter())
++    main_buttons().chain(FIT.iter()).chain(STORY.iter())
 +}
 +
 +pub const fn joaat_ci(bytes: &[u8]) -> u32 {
@@ -192,7 +323,8 @@
 +    h
 +}
 +
-+static FITNESS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++// Both editors use the same sandbox loader. Consume the requested page once.
++static NEXT_PAGE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 +fn render(data: &[u8], seq: u32) -> Option<(&'static str, Vec<u8>)> {
 +    if !data.starts_with(b"RBF0") {
 +        return None;
@@ -213,10 +345,10 @@
 +        ("home", doc)
 +    } else if has(b"SCRN_App_Sandbox_Main") {
 +        RbfDoc::parse(data).ok()?;
-+        if FITNESS.swap(false, std::sync::atomic::Ordering::AcqRel) {
-+            ("fitness", screen::fitness(seq))
-+        } else {
-+            ("app", screen::sidekick(seq))
++        match NEXT_PAGE.swap(0, std::sync::atomic::Ordering::AcqRel) {
++            1 => ("fitness", screen::fitness(seq)),
++            2 => ("story", screen::story(seq)),
++            _ => ("app", screen::sidekick(seq)),
 +        }
 +    } else {
 +        return None;
@@ -344,7 +476,7 @@
 +        ];
 +        for &(rva, sig, hook, original) in sites {
 +            let (target, entry) = super::super::phone::verified_code(image, rva, sig)?;
-+            // SAFETY: exact hash, checked code ranges, called before title startup.
++            // SAFETY: verified entry bytes and code ranges, called before title startup.
 +            unsafe { winmac_loader::detour(target, &entry, &[], hook, original)? };
 +        }
 +
@@ -360,7 +492,7 @@
 +        arg: usize,
 +    ) {
 +        let original: Load = unsafe { transmute(LOAD.load(Ordering::Acquire)) };
-+        // Restrict inspection to the three verified 1.0.2.1 resources.
++        // Restrict inspection to the three verified phone resources.
 +        // render() also checks the RBF magic and specific scene names.
 +        if !data.is_null() && matches!(len, 19678 | 27806 | 3430) {
 +            // The parser borrows this input buffer synchronously.
@@ -368,12 +500,21 @@
 +            let seq = GENERATION.load(Ordering::Relaxed).wrapping_add(1);
 +            if let Ok(Some((kind, buf))) = std::panic::catch_unwind(|| render(src, seq)) {
 +                tracing::info!(kind, len, new = buf.len(), "Sidekick phone UI");
-+                if matches!(kind, "app" | "fitness") {
++                if matches!(kind, "app" | "fitness" | "story") {
 +                    GENERATION.store(seq, Ordering::Release);
 +                    ACTIVE.store(true, Ordering::Release);
 +                    if let Ok(mut ui) = UI.lock() {
 +                        *ui = Ui::default();
-+                        if kind == "fitness" {
++                        if kind == "story" {
++                            ui.story = true;
++                            ui.waiting = phone::request(Action::ReadStory);
++                            ui.note = if ui.waiting {
++                                "Reading profiles..."
++                            } else {
++                                "Busy. Reopen later"
++                            }
++                            .into();
++                        } else if kind == "fitness" {
 +                            ui.fitness = true;
 +                            ui.waiting = phone::request(Action::ReadAttributes);
 +                            ui.note = if ui.waiting {
@@ -401,6 +542,8 @@
 +        labels: [Label; MARKERS.len()],
 +        owner: Option<std::thread::ThreadId>,
 +        confirm: Confirmation,
++        story: bool,
++        profiles: StoryDraft,
 +        fitness: bool,
 +        draft: Draft,
 +        hint: Option<&'static str>,
@@ -422,7 +565,7 @@
 +    ];
 +    impl Ui {
 +        fn markers(&self) -> impl Iterator<Item = usize> + use<> {
-+            let fit = self.fitness;
++            let fit = self.fitness || self.story;
 +            (0..MARKERS.len()).filter(move |&i| match MARKERS[i] {
 +                "SK_STATUS" => true,
 +                "SK_GOD" | "SK_AMMO" | "SK_FOCUS" => !fit,
@@ -430,6 +573,17 @@
 +            })
 +        }
 +        fn caption(&self, index: usize) -> &str {
++            if self.story {
++                match index {
++                    0 => return "JASON & LUCIA",
++                    1..=3 if self.profiles.before.is_some() => {
++                        return &self.profiles.labels[index - 1];
++                    }
++                    1..=3 => return "--",
++                    4 => return &self.profiles.range,
++                    _ => {}
++                }
++            }
 +            let on = match MARKERS[index] {
 +                "SK_WHO" => {
 +                    return match self.draft.before.map(|a| a.lead) {
@@ -456,32 +610,49 @@
 +            };
 +            if on { "ON" } else { "OFF" }
 +        }
++        fn accepts(&self, button: &Button) -> bool {
++            if self.story {
++                STORY.iter().any(|b| b.event == button.event)
++            } else if self.fitness {
++                FIT.iter().any(|b| b.event == button.event)
++            } else {
++                main_buttons().any(|b| b.event == button.event)
++            }
++        }
 +        fn focus(&mut self, button: &Button) {
-+            if self.fitness
-+                != matches!(
-+                    button.shortcut,
-+                    Shortcut::Adjust(..) | Shortcut::Apply | Shortcut::Reset
-+                )
-+            {
++            if !self.accepts(button) {
 +                return;
 +            }
-+            if !self.fitness {
-+                FITNESS.store(
-+                    matches!(button.shortcut, Shortcut::Fitness),
++            if !self.fitness && !self.story {
++                NEXT_PAGE.store(
++                    match button.shortcut {
++                        Shortcut::Fitness => 1,
++                        Shortcut::Story => 2,
++                        _ => 0,
++                    },
 +                    Ordering::Release,
 +                );
 +            }
 +            self.hint = Some(button.hint);
 +            self.confirm.0 = None;
-+            if !self.waiting && (!self.fitness || self.draft.before.is_some()) {
++            if !self.waiting
++                && (!self.fitness || self.draft.before.is_some())
++                && (!self.story || self.profiles.before.is_some())
++            {
 +                self.note.clear();
 +            }
 +        }
 +        fn finish(&mut self) {
 +            if self.waiting
-+                && let Some((note, attrs)) = phone::native_reply()
++                && let Some((note, attrs, story)) = phone::native_reply()
 +            {
 +                self.waiting = false;
++                if self.story {
++                    self.profiles = StoryDraft::default();
++                    if let Some(s) = story {
++                        self.profiles.load(s);
++                    }
++                }
 +                if self.fitness {
 +                    if let Some(attrs) = attrs {
 +                        self.draft.load(attrs);
@@ -493,6 +664,9 @@
 +            }
 +        }
 +        fn select(&mut self, button: &Button) {
++            if !self.accepts(button) {
++                return;
++            }
 +            self.finish();
 +            let action = match button.shortcut {
 +                Shortcut::God if !self.fitness => {
@@ -505,6 +679,26 @@
 +                }
 +                _ if self.waiting => return,
 +                Shortcut::Run(action) if !self.fitness => action,
++                Shortcut::Adjust(i, step) if self.story => {
++                    self.note = self.profiles.adjust(i, step).into();
++                    return;
++                }
++                Shortcut::Reset if self.story => {
++                    if let Some(before) = self.profiles.before {
++                        self.profiles.load(before);
++                        self.note = "Changes discarded".into();
++                    }
++                    return;
++                }
++                Shortcut::Apply if self.story => {
++                    let Some(before) = self.profiles.before else {
++                        return;
++                    };
++                    Action::ApplyStory {
++                        before,
++                        values: self.profiles.values,
++                    }
++                }
 +                Shortcut::Adjust(i, step) if self.fitness && self.draft.before.is_some() => {
 +                    let old = self.draft.levels;
 +                    self.draft.adjust(i, step);
@@ -570,7 +764,7 @@
 +                    "Sidekick home tile"
 +                );
 +                if param == joaat_ci(b"SIDEKICK_EXIT") {
-+                    FITNESS.store(false, Ordering::Release);
++                    NEXT_PAGE.store(0, Ordering::Release);
 +                }
 +                ACTIVE.store(false, Ordering::Release);
 +                if let Ok(mut ui) = UI.lock() {
@@ -723,6 +917,42 @@
 +        assert_eq!(draft.preview, "Current levels");
 +    }
 +    #[test]
++    fn story_draft_respects_limits_and_does_not_touch_other_rows() {
++        let before = Story {
++            manager: 1,
++            player: [1, 2],
++            bond: 68,
++            grade: 2,
++            bounds: [22, 69],
++            locked: false,
++            records: [
++                Some(winmac_hle::settings::phone::Profile {
++                    rank: 0,
++                    score: -80.,
++                    condition: 3,
++                }),
++                None,
++            ],
++        };
++        let mut d = StoryDraft::default();
++        d.load(before);
++        d.adjust(0, 1);
++        assert_eq!(d.values, [69, 0, 0]);
++        for _ in 0..32 {
++            d.adjust(0, -1);
++            d.adjust(1, 1);
++            d.adjust(2, 1);
++        }
++        assert_eq!(d.values, [22, 4, 0]);
++        assert_eq!(d.labels, ["22 / 100", "Professional", "Unavailable"]);
++        d.load(Story {
++            locked: true,
++            ..before
++        });
++        assert_eq!(d.adjust(0, -1), "Story locked");
++        assert_eq!(d.values, before.values());
++    }
++    #[test]
 +    fn cash_requires_same_amount_twice_in_five_seconds() {
 +        let mut confirmation = Confirmation::default();
 +        let t = Instant::now();
@@ -759,6 +989,7 @@
 +                Shortcut::Run(Action::ToggleFocus),
 +                Shortcut::Run(Action::Repair),
 +                Shortcut::Fitness,
++                Shortcut::Story,
 +            ]
 +        );
 +        assert_eq!(
@@ -1140,7 +1371,7 @@
 +}
 --- /dev/null
 +++ b/apps/winmac/src/ifruit/screen.rs
-@@ -0,0 +1,1639 @@
+@@ -0,0 +1,1734 @@
 +// SPDX-License-Identifier: GPL-3.0-or-later
 +// Adapted from ScymicX/iFruit-Store (host/src), commit
 +// 14f6c29498a6ca0c9d50134ff44606d490d0b2b6. See docs/sidekick.md.
@@ -1806,6 +2037,9 @@
 +        Shortcut::Run(Action::UndoTeleport) => [
 +            0x008, 0x00c, 0x07e, 0x0ff, 0x18e, 0x18c, 0x188, 0x0fc, 0x078,
 +        ],
++        Shortcut::Story => [
++            0x000, 0x0ee, 0x1ff, 0x1ff, 0x0fe, 0x07c, 0x038, 0x010, 0x000,
++        ],
 +        Shortcut::Fitness => [
 +            0x000, 0x044, 0x0ee, 0x0ee, 0x1ff, 0x0ee, 0x0ee, 0x044, 0x000,
 +        ],
@@ -1853,7 +2087,7 @@
 +    )
 +}
 +
-+const ROW_HEIGHT: f64 = 82.;
++const ROW_HEIGHT: f64 = 73.;
 +const ROW_GAP: f64 = 0.;
 +const TRAVEL_HEIGHT: f64 = 96.;
 +const TRAVEL_GAP: f64 = 6.;
@@ -1981,7 +2215,7 @@
 +        vec![
 +            focusable_beh(),
 +            focus_event_beh(&button.focus()),
-+            if matches!(button.shortcut, Shortcut::Fitness) {
++            if matches!(button.shortcut, Shortcut::Fitness | Shortcut::Story) {
 +                selectable_flow_beh("to_attributes")
 +            } else {
 +                selectable_beh(button.event)
@@ -2451,7 +2685,17 @@
 +        name,
 +        text,
 +        "WIDGET_HEADER_TEXT",
-+        lp_center(Some(706.), Some(h), None),
++        lp_center(
++            Some(
++                if name.starts_with("TXT_Title") || name.starts_with("TXT_Value") {
++                    412.
++                } else {
++                    706.
++                },
++            ),
++            Some(h),
++            None,
++        ),
 +        Some(color),
 +        Some(size),
 +        text.starts_with("SK_").then(live_hook_text_binding),
@@ -2460,6 +2704,60 @@
 +        true,
 +    )
 +}
++pub fn story(seq: u32) -> RbfDoc {
++    let mut rows = vec![fit_text("TXT_Name", "SK_WHO", 49, 80., ACCENT)];
++    for (i, (title, marker)) in [
++        ("RELATIONSHIP", "SK_STR"),
++        ("JASON", "SK_CARDIO"),
++        ("LUCIA", "SK_WEIGHT"),
++    ]
++    .into_iter()
++    .enumerate()
++    {
++        if i == 1 {
++            rows.push(fit_text("TXT_Range", "SK_PREVIEW", 35, 55., PURE_WHITE));
++            rows.push(section("PAN_Crime", "CRIMINAL PROFILE", "+ improves"));
++        }
++        let mut cells = vec![ui_stack(
++            &format!("SP_Label{i}"),
++            vec![
++                fit_text(&format!("TXT_Title{i}"), title, 34, 52., ACCENT),
++                fit_text(&format!("TXT_Value{i}"), marker, 44, 66., PURE_WHITE),
++            ],
++            lp_center(Some(418.), Some(132.), None),
++            false,
++            0.,
++            vec![],
++        )];
++        cells.extend(super::STORY[2 * i..2 * i + 2].iter().map(ui_button));
++        rows.push(ui_stack(
++            &format!("SP_Story{i}"),
++            cells,
++            lp_center(Some(714.), Some(146.), None),
++            true,
++            6.,
++            vec![nav_beh(Some("NAV_FLAGS_RAYCAST"))],
++        ));
++    }
++    rows.push(ui_stack(
++        "SP_Commit",
++        super::STORY[6..].iter().map(ui_button).collect(),
++        lp_center(Some(714.), Some(128.), None),
++        true,
++        10.,
++        vec![nav_beh(Some("NAV_FLAGS_RAYCAST"))],
++    ));
++    rows.push(fit_text("TXT_Status", "SK_STATUS", 39, 80., PURE_WHITE));
++    rows.push(fit_text(
++        "TXT_Save",
++        "Changes may persist in saves.",
++        34,
++        52.,
++        ACCENT,
++    ));
++    wrap_app_screen_shell(&format!("SCRN_Story_{seq}"), "Bond & crime", rows)
++}
++
 +pub fn fitness(seq: u32) -> RbfDoc {
 +    let mut rows = vec![fit_text("TXT_Name", "SK_WHO", 49, 84., ACCENT)];
 +    for (i, (name, marker)) in [
@@ -2705,6 +3003,34 @@
 +    }
 +
 +    #[test]
++    fn story_has_bond_and_two_independent_profiles() {
++        let doc = RbfDoc::parse(&story(4).serialize().unwrap()).unwrap();
++        assert_eq!(super::super::STORY[6].event, "SK_STORY_RESET");
++        assert_eq!(super::super::STORY[7].event, "SK_STORY_APPLY");
++        for button in &super::super::STORY {
++            let mut cell = doc
++                .find_item_by_text("Name", &format!("BTN_{}", button.event))
++                .unwrap()
++                .clone();
++            let select = find_behavior_mut(&mut cell, "selectable").unwrap();
++            let op = find_child_mut(select, "ScriptEventOp").unwrap();
++            assert!(has_child_text(op, "HashParameter", button.event));
++        }
++        for label in [
++            "RELATIONSHIP",
++            "CRIMINAL PROFILE",
++            "JASON",
++            "LUCIA",
++            "SK_STR",
++            "SK_CARDIO",
++            "SK_WEIGHT",
++            "SK_PREVIEW",
++            "SK_STATUS",
++        ] {
++            assert!(doc.find_item_by_text("RawText", label).is_some());
++        }
++    }
++    #[test]
 +    fn fitness_has_three_pairs_and_separate_apply_reset() {
 +        let bytes = fitness(3).serialize().unwrap();
 +        let doc = RbfDoc::parse(&bytes).unwrap();
@@ -2782,8 +3108,8 @@
 +}
 --- /dev/null
 +++ b/apps/winmac/src/phone.rs
-@@ -0,0 +1,793 @@
-+//! Series 1.0.2.1 only. See docs/sidekick.md for the public modding
+@@ -0,0 +1,804 @@
++//! Supported build only. See docs/sidekick.md for the public modding
 +//! references and compatibility checks. No external plugin or save editor.
 +// Compare a short code range in the local installation with its expected digest.
 +// Keep the verified copy separate from the live image, which WinMac can modify.
@@ -2830,6 +3156,9 @@
 +mod fitness;
 +#[path = "phone/gear.rs"]
 +mod gear;
++#[cfg(any(windows, test))]
++#[path = "phone/story.rs"]
++mod story;
 +#[path = "phone/travel.rs"]
 +mod travel;
 +
@@ -3103,6 +3432,7 @@
 +        natives: Natives,
 +        gear: gear::Gear,
 +        fitness: fitness::Fitness,
++        story: story::Editor,
 +        travel: travel::Travel,
 +        inventory: Inventory,
 +        ready: Ready,
@@ -3230,6 +3560,12 @@
 +                return Reply::Message("No active character");
 +            }
 +            match action {
++                Action::ReadStory | Action::ApplyStory { .. } | Action::CheckStory { .. } => {
++                    if t.fitness.current().is_none() {
++                        return Reply::Message("Reopen in free roam");
++                    }
++                    t.story.run(h, action)
++                }
 +                Action::ReadAttributes
 +                | Action::CheckAttributes { .. }
 +                | Action::ApplyAttributes { .. } => t.fitness.apply(h, action, t.local()),
@@ -3255,7 +3591,7 @@
 +    }
 +
 +    /// # Safety
-+    /// Bound, exact Series 1.0.2.1 image before starting any title threads.
++    /// The image must be bound before starting any title threads.
 +    pub(crate) unsafe fn install(image: &LoadedImage) -> Result<()> {
 +        ensure!(image.info().size_of_image == 0x0b06d000, "wrong image size");
 +        let natives = Natives {
@@ -3288,7 +3624,7 @@
 +        );
 +        let (a, damage_call) = verified_code(image, 0x0161db21, damage_call)?;
 +        let (b, player_call) = verified_code(image, 0x045044a7, player_call)?;
-+        // SAFETY: verified exact build, signatures and mapped call targets.
++        // SAFETY: verified signatures and mapped call targets.
 +        let title = unsafe {
 +            use std::mem::transmute;
 +            Title {
@@ -3296,6 +3632,7 @@
 +                natives,
 +                gear: gear::Gear::bind(image, checked)?,
 +                fitness: fitness::Fitness::bind(image, checked)?,
++                story: story::Editor::bind(image)?,
 +                travel: travel::Travel::bind(image)?,
 +                damage: transmute::<usize, Damage>(image.code_address(0x026d22a0)?),
 +                player: transmute::<usize, Player>(image.code_address(0x05172940)?),
@@ -3579,7 +3916,7 @@
 --- /dev/null
 +++ b/apps/winmac/src/phone/appearance.rs
 @@ -0,0 +1,296 @@
-+//! Jason's live body controls for the 1.0.2.1 story build.
++//! Jason's live body controls for the supported story build.
 +//! See docs/sidekick.md for appearance settings and modding credits.
 +use super::Attributes;
 +
@@ -4109,7 +4446,7 @@
 --- /dev/null
 +++ b/apps/winmac/src/phone/fitness.rs
 @@ -0,0 +1,517 @@
-+//! Offline 1.0.2.1 training records. See docs/sidekick.md for sources.
++//! Offline training records. See docs/sidekick.md for sources.
 +#[cfg(windows)]
 +use super::{Handle, Native, invoke};
 +
@@ -4209,7 +4546,7 @@
 +}
 +
 +#[cfg(windows)]
-+fn read<const N: usize>(address: usize) -> Option<[u8; N]> {
++pub(super) fn read<const N: usize>(address: usize) -> Option<[u8; N]> {
 +    let mut data = [0u8; N];
 +    let mut n = 0;
 +    // SAFETY: the OS copies at most N bytes into the local array.
@@ -4363,7 +4700,7 @@
 +            faded: native(image, 0x3cd4910, 0x40, 0x20D007B80AB8D37F)?,
 +        })
 +    }
-+    fn current(&self) -> Option<(usize, u64)> {
++    pub(super) fn current(&self) -> Option<(usize, u64)> {
 +        if invoke(self.switching, [0; 2], &[])[0] != 0 || invoke(self.faded, [0; 2], &[])[0] != 0 {
 +            return None;
 +        }
@@ -4913,7 +5250,7 @@
 +            focus_on: AtomicBool::new(false),
 +            state: std::sync::Mutex::default(),
 +        };
-+        // SAFETY: checked entry bytes and function ABIs for Series 1.0.2.1,
++        // SAFETY: checked entry bytes and function ABIs for the supported build,
 +        // after the launcher verifies the original image hash.
 +        let vest = unsafe {
 +            Vest {
@@ -5046,6 +5383,299 @@
 +        PLAYER.with_borrow_mut(|s| s.focus = 10.);
 +        p.tick(h, now + Duration::from_secs(1));
 +        PLAYER.with_borrow(|s| assert_eq!(s.focus, 10.));
++    }
++}
+--- /dev/null
++++ b/apps/winmac/src/phone/story.rs
+@@ -0,0 +1,290 @@
++//! Story-mode relationship and per-lead temperament. See docs/sidekick.md.
++//! Snapshot on open, recheck on Apply, never override a story lock or pin a value.
++use winmac_hle::settings::phone::{Profile, Story};
++
++fn grade(points: u8) -> u8 {
++    match points {
++        0..=20 => 0,
++        21..=60 => 1,
++        61..=85 => 2,
++        _ => 3,
++    }
++}
++
++fn profile(score: f32, condition: i32, tier: i32) -> Option<Profile> {
++    if !(-100.0..=10.0).contains(&score) || !(0..=3).contains(&condition) || tier == 6 {
++        return None;
++    }
++    let rank = if condition == 3 {
++        0
++    } else {
++        match tier {
++            2 => 1,
++            4 => 2,
++            5 => 3,
++            7 => 4,
++            _ => return None,
++        }
++    };
++    Some(Profile {
++        score,
++        condition: condition as u8,
++        rank,
++    })
++}
++
++fn target(rank: u8) -> Option<f32> {
++    match rank {
++        1 => Some(-85.),
++        2 => Some(-56.),
++        3 => Some(-26.),
++        4 => Some(10.),
++        _ => None,
++    }
++}
++
++fn valid(before: Story, current: Story, values: [u8; 3]) -> bool {
++    let [low, high] = current.bounds;
++    before == current
++        && (values[0] == current.bond || (!current.locked && (low..=high).contains(&values[0])))
++        && current.records.iter().enumerate().all(|(i, p)| {
++            values[i + 1] == current.values()[i + 1]
++                || (p.is_some() && target(values[i + 1]).is_some())
++        })
++}
++
++#[cfg(windows)]
++pub(super) use live::Editor;
++#[cfg(windows)]
++mod live {
++    use super::super::{Handle, Native, fitness::read, invoke, title::native};
++    use super::*;
++    use winmac_hle::settings::phone::{Action, Reply};
++    use winmac_loader::LoadedImage;
++
++    // Temperament uses the plain name hashes, not the training system's player IDs.
++    const LEADS: [u64; 2] = [0x257e5bac, 0x2fe5af54];
++    pub(in super::super) struct Editor {
++        address: usize,
++        bond: Native,
++        set_bond: Native,
++        state: Native,
++        set_state: Native,
++        score: Native,
++        set_score: Native,
++        condition: Native,
++        set_condition: Native,
++        tier: Native,
++    }
++
++    impl Editor {
++        pub(in super::super) fn bind(image: &LoadedImage) -> anyhow::Result<Self> {
++            Ok(Self {
++                address: image.base() + 0x0a94b7a8,
++                bond: native(image, 0x45018b0, 0x49, 0x90e741fd01d39097)?,
++                set_bond: native(image, 0x4508950, 0x3e, 0xe511d254b392363d)?,
++                state: native(image, 0x4501810, 0x3f, 0x079cc8acd422f8fd)?,
++                set_state: native(image, 0x4508860, 0x3b, 0x3f29bc097139e9e0)?,
++                score: native(image, 0x4502060, 0x4e, 0xdbc5fd94e329b1b7)?,
++                set_score: native(image, 0x4508d50, 0x40, 0x4fa3a918d3a62600)?,
++                tier: native(image, 0x4502000, 0x44, 0x6fd083ffcf8d1155)?,
++                condition: native(image, 0x4501fa0, 0x44, 0x8e7e5529d775cc9f)?,
++                set_condition: native(image, 0x4508c60, 0x3e, 0xb99ba0e3611effbb)?,
++            })
++        }
++        fn record(&self, key: u64) -> Option<Profile> {
++            let get = |f| invoke(f, [key, 0], &[])[0] as u32;
++            profile(
++                f32::from_bits(get(self.score)),
++                get(self.condition) as i32,
++                get(self.tier) as i32,
++            )
++        }
++        fn snapshot(&self, player: Handle) -> Option<Story> {
++            let manager = usize::from_le_bytes(read(self.address)?);
++            if manager == 0 {
++                return None;
++            }
++            let fields = read::<10>(manager.checked_add(0x188)?)?;
++            let high = i32::from_le_bytes(fields[..4].try_into().ok()?);
++            let low = i32::from_le_bytes(fields[4..8].try_into().ok()?);
++            if !(0..=100).contains(&high)
++                || !(0..=high).contains(&low)
++                || fields[8] > 1
++                || fields[9] > 1
++            {
++                return None;
++            }
++            let bond = f32::from_bits(invoke(self.bond, [0; 2], &[])[0] as u32);
++            let state = invoke(self.state, [0; 2], &[])[0] as i32;
++            if !(0.0..=100.0).contains(&bond) || !(0..=3).contains(&state) {
++                return None;
++            }
++            let result = Story {
++                player,
++                manager,
++                bond: bond.round() as u8,
++                grade: state as u8,
++                bounds: [low as u8, high as u8],
++                locked: fields[8] != 0
++                    || fields[9] != 0
++                    || low == high
++                    || bond.fract() != 0.0
++                    || !(low..=high).contains(&(bond as i32)),
++                records: LEADS.map(|key| self.record(key)),
++            };
++            Some(result)
++        }
++        fn update(&self, key: u64, old: Profile, rank: u8) -> bool {
++            let Some(score) = target(rank) else {
++                return false;
++            };
++            if self.record(key) != Some(old) {
++                return false;
++            }
++            let write = |f, bits: u32| {
++                invoke(f, [key, bits as u64], &[]);
++            };
++            if old.condition != 0 {
++                write(self.set_condition, 0);
++            }
++            write(self.set_score, score.to_bits());
++            let now = self.record(key);
++            if now
++                == Some(Profile {
++                    score,
++                    condition: 0,
++                    rank,
++                })
++            {
++                return true;
++            }
++            // Revert only our attempted values while still in this callback.
++            if let Some(p) = now {
++                if p.score == score {
++                    write(self.set_score, old.score.to_bits());
++                }
++                if p.condition == 0 && old.condition != 0 {
++                    write(self.set_condition, old.condition as u32);
++                }
++            }
++            false
++        }
++        pub(in super::super) fn run(&self, player: Handle, action: Action) -> Reply {
++            let Some(now) = self.snapshot(player) else {
++                return Reply::Message("Reopen in free roam");
++            };
++            let (before, values) = match action {
++                Action::ReadStory => {
++                    tracing::info!(bond=now.bond, grade=now.grade, bounds=?now.bounds,locked=now.locked,records=?now.records,"Sidekick story read");
++                    return Reply::Story(now, "Choose - or +");
++                }
++                Action::ApplyStory { before, values } => {
++                    if !valid(before, now, values) {
++                        return Reply::Story(now, "Changed. Review again");
++                    }
++                    if values == now.values() {
++                        return Reply::Story(now, "No changes");
++                    }
++                    if values[0] != before.bond {
++                        invoke(self.set_bond, [values[0] as u64, 0], &[]);
++                        return Reply::AwaitStory { before, values };
++                    }
++                    (before, values)
++                }
++                Action::CheckStory { before, values, .. } => {
++                    // Let the story process the score before syncing the matching grade.
++                    let points = values[0];
++                    if before.player != player
++                        || before.manager != now.manager
++                        || now.locked
++                        || now.bond != points
++                        || now.bounds != before.bounds
++                        || now.records != before.records
++                    {
++                        return Reply::Story(now, "Story changed. Review");
++                    }
++                    let wanted = grade(points);
++                    if now.grade != wanted {
++                        invoke(self.set_state, [wanted as u64, 0], &[]);
++                    }
++                    (before, values)
++                }
++                _ => return Reply::Message("Reopen profiles"),
++            };
++            let Some(check) = self.snapshot(player) else {
++                return Reply::Message("Check before saving");
++            };
++            if check.manager != before.manager
++                || check.bond != values[0]
++                || (before.bond != values[0] && check.grade != grade(values[0]))
++            {
++                return Reply::Story(check, "Check relationship");
++            }
++            for (i, key) in LEADS.into_iter().enumerate() {
++                if values[i + 1] != before.values()[i + 1]
++                    && !before.records[i].is_some_and(|old| self.update(key, old, values[i + 1]))
++                {
++                    break;
++                }
++            }
++            let Some(after) = self.snapshot(player) else {
++                return Reply::Message("Check before saving");
++            };
++            let ok = after.values() == values && after.manager == before.manager;
++            tracing::info!(ok,bond=after.bond,grade=after.grade,records=?after.records,"Sidekick story verification");
++            Reply::Story(after, if ok { "Applied" } else { "Check each profile" })
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    #[test]
++    fn relationship_grades_follow_story_thresholds() {
++        assert_eq!(
++            [0, 20, 21, 60, 61, 85, 86, 100].map(grade),
++            [0, 0, 1, 1, 2, 2, 3, 3]
++        );
++    }
++    #[test]
++    fn profiles_handle_special_condition_and_missing_lead() {
++        assert_eq!(profile(-85., 3, 2).unwrap().rank, 0);
++        assert_eq!(profile(10., 0, 7).unwrap().rank, 4);
++        assert!(profile(f32::NAN, 0, 7).is_none());
++        assert!(profile(0., 0, 6).is_none());
++        assert_eq!(target(4), Some(10.));
++        assert_eq!(target(0), None);
++    }
++    #[test]
++    fn story_guards_are_independent() {
++        let old = Story {
++            player: [1, 2],
++            manager: 1,
++            bond: 50,
++            grade: 1,
++            bounds: [22, 69],
++            locked: true,
++            records: [profile(-85., 3, 2), None],
++        };
++        assert!(valid(old, old, [50, 4, 0]));
++        assert!(!valid(old, old, [55, 4, 0]));
++        assert!(!valid(old, old, [50, 4, 2]));
++        let open = Story {
++            locked: false,
++            ..old
++        };
++        assert!(valid(open, open, [55, 4, 0]));
++        assert!(!valid(open, open, [70, 4, 0]));
++        assert!(!valid(open, Story { manager: 2, ..open }, [55, 4, 0]));
++        assert!(!valid(
++            open,
++            Story {
++                player: [2, 3],
++                ..open
++            },
++            [55, 4, 0]
++        ));
 +    }
 +}
 --- /dev/null
@@ -5934,29 +6564,30 @@
  #[cfg(any(windows, test))]
  #[path = "pad_map.rs"]
  mod pad_map;
-@@ -558,6 +567,23 @@
+@@ -591,6 +600,24 @@
      // SAFETY: bound, before any title thread starts. The vehicle observer
-     // checks the original build, code locations and call before installing.
-     unsafe { vehicle_notch::install(&image, build_hash.as_str()) };
+     // checks the code locations and the call before installing.
+     unsafe { vehicle_notch::install(&image) };
 +    if std::env::var("WINMAC_CHEAT_PHONE").as_deref() == Ok("1") {
-+        if build_hash.as_str() != SERIES_1021 || xbox || !winmac_hle::settings::phone::drawable() {
-+            println!("Cheat phone    unavailable (requires 1.0.2.1, Metal settings menu and PC or Legacy layout)");
++        if image.info().size_of_image != 0x0b06d000 || xbox || !winmac_hle::settings::phone::drawable() {
++            println!("Cheat phone    unavailable (requires the supported build, Metal settings menu and PC or Legacy layout)");
 +        } else {
++            // SAFETY: bound image, entries checked before title execution.
++            unsafe { phone::install(&image)? };
++            // SAFETY: same verified image and startup window as above.
++            unsafe { ifruit::install(&image)? };
++            // Rotate only after all compatibility checks pass, before title execution.
 +            let saves = winmac_hle::runtime::title().saves();
 +            if let Some(path) = sidekick_backup::snapshot(&saves)
 +                .with_context(|| format!("Sidekick could not back up {}. Check disk space and permissions or turn off Sidekick.", saves.display()))?
 +            {
 +                println!("Sidekick       save backup {}", path.display());
 +            }
-+            // SAFETY: exact original build, bound and mapped before title execution.
-+            unsafe { phone::install(&image)? };
-+            // SAFETY: same verified image and startup window as above.
-+            unsafe { ifruit::install(&image)? };
 +            println!("Cheat phone    ready (Sidekick on the phone, F9 backup). God Mode starts off.");
 +        }
 +    }
-     if build_hash.as_str() == SERIES_1021 && pad_audio::requested() {
-         // SAFETY: matching build, bound image, no title threads running yet.
+     if pad_audio::requested() {
+         // SAFETY: bound image, no title threads running yet; the entry bytes are compared first.
          match unsafe { pad_audio::install(&image) } {
 --- a/crates/winmac-gpu/src/overlay.rs
 +++ b/crates/winmac-gpu/src/overlay.rs
@@ -5986,7 +6617,7 @@
          Band::Title => TITLE_H,
          Band::Rule => RULE_H,
          Band::Bars(_) | Band::Head => 2 * look.row,
-@@ -302,6 +307,16 @@
+@@ -314,6 +319,16 @@
          let rh = row_height(&row.band, &look);
          let (y0, y1) = (px(y), px(y + rh));
          match &row.band {
@@ -6003,7 +6634,7 @@
              Band::Title => fill(one, y0, width - one, y1, TITLE_BAND),
              Band::Selected => fill(px(look.margin / 2), y0, width - px(look.margin / 2), y1, SELECTED_BAND),
              Band::Rule => {
-@@ -580,6 +595,9 @@
+@@ -592,6 +607,9 @@
                  continue;
              }
              let look_of = |panel: &Panel| match place {
@@ -6166,7 +6797,7 @@
 +}
 --- a/crates/winmac-hle/src/modules/gameinput.rs
 +++ b/crates/winmac-hle/src/modules/gameinput.rs
-@@ -155,6 +155,7 @@
+@@ -157,6 +157,7 @@
          "Left" => 0x25,
          "Right" => 0x27,
          // The settings menu's key (`crate::settings`), for a scripted run.
@@ -6174,7 +6805,7 @@
          "F10" => 0x79,
          k if k.len() == 1 && k.as_bytes()[0].is_ascii_alphanumeric() => k.as_bytes()[0].to_ascii_uppercase(),
          _ => return None,
-@@ -251,6 +252,7 @@
+@@ -253,6 +254,7 @@
  /// The host actions held before filtering, including the View + Menu chord.
  fn menu_actions(pads: &[Option<PadState>; PADS], keys: &[KeyState]) -> u32 {
      use crate::settings as menu;
@@ -6182,7 +6813,7 @@
      // Virtual keys: F10, the arrows, Enter, Escape, Tab, Page Up, Page Down.
      const KEYS: [(u8, u32); 10] = [
          (0x79, menu::TOGGLE),
-@@ -278,6 +280,13 @@
+@@ -280,6 +282,13 @@
          .iter()
          .filter(|(vk, _)| keys.iter().any(|k| k.virtual_key == *vk))
          .fold(0, |all, (_, action)| all | action);
@@ -6228,7 +6859,7 @@
          if s.menu.open {
 --- /dev/null
 +++ b/crates/winmac-hle/src/settings/phone.rs
-@@ -0,0 +1,637 @@
+@@ -0,0 +1,696 @@
 +//! Offline shortcuts. Only the exact-build title integration enables this menu.
 +//! The input thread owns the UI. One-shot actions run on the game's script thread.
 +use super::menu::{BACK, CONFIRM, DOWN, LEFT, RIGHT, TOGGLE, UP};
@@ -6273,8 +6904,42 @@
 +    pub limits: [i32; 2],
 +}
 +
++/// Script-thread snapshot. The couple shares a bond, but each lead has a record.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct Profile {
++    pub score: f32,
++    pub condition: u8,
++    pub rank: u8,
++}
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct Story {
++    pub player: [u64; 2],
++    pub manager: usize,
++    pub bond: u8,
++    pub grade: u8,
++    pub bounds: [u8; 2],
++    pub locked: bool,
++    pub records: [Option<Profile>; 2],
++}
++impl Story {
++    pub fn values(self) -> [u8; 3] {
++        let [jason, lucia] = self.records.map(|p| p.map_or(0, |p| p.rank));
++        [self.bond, jason, lucia]
++    }
++}
++
 +#[derive(Clone, Copy, Debug, PartialEq)]
 +pub enum Action {
++    ReadStory,
++    ApplyStory {
++        before: Story,
++        values: [u8; 3],
++    },
++    CheckStory {
++        before: Story,
++        values: [u8; 3],
++        next: Instant,
++    },
 +    ReadAttributes,
 +    CheckAttributes {
 +        before: Attributes,
@@ -6307,6 +6972,11 @@
 +}
 +
 +pub enum Reply {
++    Story(Story, &'static str),
++    AwaitStory {
++        before: Story,
++        values: [u8; 3],
++    },
 +    Attributes(Attributes, &'static str),
 +    AwaitAttributes {
 +        before: Attributes,
@@ -6331,6 +7001,7 @@
 +    start: Instant,
 +    result: Option<String>,
 +    attributes: Option<Attributes>,
++    story: Option<Story>,
 +}
 +
 +impl Job {
@@ -6352,12 +7023,25 @@
 +    }
 +
 +    fn step(&mut self, act: impl FnOnce(Action) -> Reply) {
-+        if let Action::CheckArmor { next, .. } | Action::CheckAttributes { next, .. } = self.action
++        if let Action::CheckArmor { next, .. }
++        | Action::CheckAttributes { next, .. }
++        | Action::CheckStory { next, .. } = self.action
 +            && Instant::now() < next
 +        {
 +            return;
 +        }
 +        match act(self.action) {
++            Reply::Story(story, message) => {
++                self.story = Some(story);
++                self.result = Some(message.to_owned());
++            }
++            Reply::AwaitStory { before, values } => {
++                self.action = Action::CheckStory {
++                    before,
++                    values,
++                    next: Instant::now() + Duration::from_millis(250),
++                };
++            }
 +            Reply::Attributes(attrs, message) => {
 +                self.attributes = Some(attrs);
 +                self.result = Some(message.to_owned());
@@ -6412,12 +7096,13 @@
 +        start: now,
 +        result: None,
 +        attributes: None,
++        story: None,
 +    });
 +    WAITING.store(true, Ordering::Release);
 +    true
 +}
 +
-+pub fn native_reply() -> Option<(String, Option<Attributes>)> {
++pub fn native_reply() -> Option<(String, Option<Attributes>, Option<Story>)> {
 +    let mut slot = JOB.try_lock().ok()?;
 +    let job = slot.as_mut().filter(|j| j.native)?;
 +    if job.result.is_none() && !job.expired(Instant::now()) {
@@ -6428,9 +7113,10 @@
 +        _ => "Timed out. Check before retrying".into(),
 +    });
 +    let attrs = job.attributes;
++    let story = job.story;
 +    *slot = None;
 +    WAITING.store(false, Ordering::Release);
-+    Some((result, attrs))
++    Some((result, attrs, story))
 +}
 +
 +/// Never wait on the input thread from a native. A reentrant call also skips the job.
@@ -6713,6 +7399,7 @@
 +            start: Instant::now(),
 +            result: None,
 +            attributes: None,
++            story: None,
 +        };
 +        job.step(|a| {
 +            assert_eq!(
@@ -6753,6 +7440,7 @@
 +            start,
 +            result: None,
 +            attributes: None,
++            story: None,
 +        };
 +        assert!(job.expired(start + Duration::from_secs(3)));
 +        job.step(|a| {
@@ -6776,6 +7464,7 @@
 +            start,
 +            result: None,
 +            attributes: None,
++            story: None,
 +        };
 +        let player = [123, 456];
 +        let key = Some([78, 90]);
@@ -6813,6 +7502,7 @@
 +            start: t,
 +            result: None,
 +            attributes: None,
++            story: None,
 +        };
 +        job.step(|a| {
 +            assert_eq!(a, Action::Cash(1000));
@@ -6868,8 +7558,8 @@
 +}
 --- /dev/null
 +++ b/docs/sidekick.md
-@@ -0,0 +1,76 @@
-+# Sidekick for WinMac 0.1.9
+@@ -0,0 +1,87 @@
++# Sidekick for WinMac 0.1.10
 +
 +Open **WinMac.app → Play**, check **Enable Sidekick**, then click **Play game**. This preference starts off and saves with your launcher profile. Uncheck it before the next launch for a regular session. Use Metal with In-game settings (F10) enabled and PC or Legacy controls.
 +
@@ -6877,7 +7567,7 @@
 +
 +Open the in-game phone with D-pad Up or the up arrow. From the top-left app, press Down three times. Select **Sidekick**, the S icon on the fourth row. Use the phone’s normal controls to browse, select and go back. The game keeps running.
 +
-+The first seven quick actions are **God Mode**, **Clear wanted**, **Full health**, **Full armor**, **Unlimited ammo**, **Unlimited focus** and **Repair ride**. Choose **Physical attributes** below Repair ride to edit your active character. The **Waypoint** row below it pairs **Teleport** on the left with **Undo** on the right. Each action has a short hint at the bottom of the screen. Toggles have an ON/OFF badge. They stay active when you close the phone and start off when you relaunch the game. From the first row, one Down press reaches Clear wanted. Move down past Waypoint to choose cash.
++The first seven quick actions are **God Mode**, **Clear wanted**, **Full health**, **Full armor**, **Unlimited ammo**, **Unlimited focus** and **Repair ride**. Choose **Physical attributes** below Repair ride to edit your active character. Choose **Bond & crime** to change the shared relationship or either criminal profile. The **Waypoint** row below it pairs **Teleport** on the left with **Undo** on the right. Each action has a short hint at the bottom of the screen. Toggles have an ON/OFF badge. They stay active when you close the phone and start off when you relaunch the game. From the first row, one Down press reaches Clear wanted. Move down past Waypoint to choose cash.
 +
 +| Action | DualSense | Xbox | Legacy keyboard |
 +|---|---|---|---|
@@ -6886,7 +7576,7 @@
 +| Select | Cross | A | Enter |
 +| Back | Circle | B | Backspace |
 +
-+**F9** (fn+F9 on some Mac keyboards) still opens the original backup panel. Physical attributes, armor, ammo, focus and travel are only on the phone. The backup panel also displays the blocked-hit count. It shares God Mode with the phone. Holding Up no longer activates the backup panel.
++**F9** (fn+F9 on some Mac keyboards) still opens the original backup panel. Bond & crime, physical attributes, armor, ammo, focus and travel are only on the phone. The backup panel also displays the blocked-hit count. It shares God Mode with the phone. Holding Up no longer activates the backup panel.
 +
 +- **God Mode** starts off. Select it to block incoming damage events for the current local player. Select again to turn it off. It does not protect the car, companions or mission objectives. Scripted deaths and changes to health outside this damage path can still occur.
 +- **Full health** reads the character's current maximum and requests that amount once. It skips dead characters.
@@ -6915,10 +7605,20 @@
 +
 +Sidekick leaves workout counts, points and Focus alone. Normal training continues. If the character or levels change, reopen this page to read them again. The editor skips Lucia’s special fifth strength form.
 +
++### Bond & crime
++
++Open **Bond & crime** below Physical attributes in free roam. Use Up and Down to pick a row and Left or Right to highlight **−** or **+**. Press Select to preview a change.
++
++- **Relationship** is shared by Jason and Lucia. Each press moves it by five points, stopping at the current story limits. A story lock prevents edits to this row.
++- **Criminal profile** has a separate row for each character. Use **+** to improve a profile toward **Professional** or **−** to move toward **Psycho**. You can improve an **Irredeemable** profile. Sidekick does not set that special condition.
++- **Apply** submits the preview and reads the values back. **Reset** discards pending changes. Back returns to Sidekick without applying a draft.
++
++Use a separate manual save. Applied changes can persist. A profile change does not erase past events, rewind story choices or end a pursuit. Use **Clear wanted** for an active chase.
++
 +### Travel in free roam
 +
 +1. Put a waypoint on open, level ground on the pause map. Pick a clear road or lot. A roof or bridge can be the highest surface at a pin. Avoid buildings, water, mission objectives and scripted sequences.
-+2. Close the map and stop moving. Open Sidekick and select **Teleport** in the Waypoint row just below **Physical attributes**. If driving, stop first and stay in the driver seat. Passengers cannot start trips.
++2. Close the map and stop moving. Open Sidekick and select **Teleport** in the Waypoint row just below **Bond & crime**. If driving, stop first and stay in the driver seat. Passengers cannot start trips.
 +3. Wait for **At waypoint** before moving. If you see **No safe landing found**, your character stays at the departure point. Move the pin to another stretch of open road and try again. Cancel a pending move by clearing the pin. Closing Sidekick alone leaves the check running.
 +4. Press Right from **Teleport** and select **Undo** to return to the departure spot once, even if the pin has disappeared. Use the same character and, for a driving trip, the same vehicle. A successful new trip replaces the previous spot. Quitting discards it. Undo restores position only. Time, damage and other game events continue.
 +
@@ -6932,7 +7632,7 @@
 +
 +## Compatibility and credits
 +
-+WinMac checks the full original BLAKE3 against its Series 1.0.2.1 constant. The opt-in integration also checks image size, code ranges, two original calls, the wallet helper signatures, three vest-loading helpers, two body control helpers and 53 native IDs before starting the game. It only changes the loaded image. The standard launcher skips these changes.
++When enabled, Sidekick checks image size, code ranges, two original calls, the wallet helper signatures, three vest-loading helpers, two body control helpers and the required native IDs before starting the game. It only changes the loaded image. The standard launcher skips these changes.
 +
 +- The launcher, home grid and Sidekick screen use the game's UI loader, phone flow, focus, Select and Back behaviors. WinMac verifies the three function entries, reads the game's binary UI trees in memory, and hands a temporary edited copy to the normal parser. It preserves the stock apps and widget. The new launcher route uses the sandbox screen resource. The native UI posts selections on the CELLPHONE channel. Native labels display the session toggles and action feedback.
 +- The binary tree codec, phone layout helpers, event hash and interface details in `apps/winmac/src/ifruit.rs` and `apps/winmac/src/ifruit/` were adapted on December 16, 2026 from [ScymicX/iFruit-Store](https://github.com/ScymicX/iFruit-Store/tree/14f6c29498a6ca0c9d50134ff44606d490d0b2b6/host/src), GPL-3.0-or-later. See the WinMac license. This version adds one local Sidekick tile and connects its controls directly to WinMac. It requires no store, network connection or companion process.
@@ -6941,13 +7641,14 @@
 +- The ammo reserve flag and ability calls follow the [ViceHook native declarations](https://github.com/0x000NULL/vicehook/blob/main/sdk/inc/natives.h) and the VISE reference above. The character's armor slot, vest IDs and ability charging follow [Kerosene’s player notes and implementation](https://github.com/ACDevkit/Kerosene/blob/main/src/player.cpp). The [clothing loader](https://github.com/ACDevkit/Kerosene/blob/main/src/metaped.cpp) informed the key format, request and readiness checks. Sidekick polls the pending vest on the script thread and cancels the job on a player change or timeout.
 +- The editor uses the [Kerosene training research](https://github.com/ACDevkit/Kerosene/blob/b18f3ea9ec5c04229f85cdc3e94469a6f2aa81f3/research/training/NOTES.md) by Daniel210191, codeApe-7, Syarx and worldsmithh. On opening the page or applying an edit, Sidekick resolves the active character’s physique record in the running story VM. It requires a unique matching record and agreement with both the profile and live ranks. Each regular Strength or Cardio step changes the associated maximum rank by ten. These are internal ranks, separate from HUD units. Apply rechecks the snapshot, updates the affected fields and statistics, then checks the results. A failed verification attempts to restore the previous values only while the record still matches. No background lock or direct save-file edits.
 +- Jason’s live model lookup and control setter use [Kerosene’s Body Shape research](https://github.com/ACDevkit/Kerosene/blob/b18f3ea9ec5c04229f85cdc3e94469a6f2aa81f3/src/bodyshape.cpp). Credit to KLVS and Z-ROX, Modmee’s Character Editor, SixNG by holdmysocks and OpenVI by TheoBIET. The named controls follow [VICBBE’s channel definitions](https://github.com/fxceless/VICBBE/blob/961c7d0a637f2244f19d567ea49b795ea39d7936/crates/body-core/src/lib.rs). Sidekick resolves the current local actor and requires a ready model with all 36 named float controls. It calls the game’s setter only for changed values and checks the results in the same script callback. It leaves the outfit queue alone and does not force a character switch or a wake-up scene.
++- The relationship score, story limits and grade thresholds follow [Kerosene’s relationship research](https://github.com/ACDevkit/Kerosene/blob/b18f3ea9ec5c04229f85cdc3e94469a6f2aa81f3/research/relationship/NOTES.md). Sidekick reads the story limits and leaves the bounds and lock flags alone. The [criminal profile findings](https://kerosene.gg/research/player/criminal-profile/) by lixiangwuxian and Gamen0ut document the two character keys and the separate temperament and condition values. Edits are one-time requests on the script thread.
 +- The waypoint getter, terrain query and scene loading calls use the VISE reference and ViceHook declarations above. [Kerosene’s landing checks](https://github.com/ACDevkit/Kerosene/blob/main/src/teleport.cpp) and [entity helpers](https://github.com/ACDevkit/Kerosene/blob/main/src/game.cpp) informed the height, water and post-move checks. Sidekick requests a scene around the pin while the player stays at the departure point. It samples the surface at intervals of at least 100 ms and requires at least 400 ms of consistent height. For a nearby pin the scene must be ready. For trips of 150 m or more still loading after 600 ms, Sidekick temporarily holds the character or vehicle at the departure point, shifts terrain streaming to the destination and checks collision there. It clears the streaming override on arrival or cancellation. The loading deadline is ten seconds. A canceled trip can take up to three more seconds to reload collision at the departure point. After moving, Sidekick checks the position again. A return uses the recorded height so an indoor departure can be restored.
 +- The inventory credit uses the game transaction documented by [Kerosene](https://github.com/ACDevkit/Kerosene/blob/04aca3f47dc6538de3790174d2b1a9810e328604/src/wallet.cpp). A later check reads the balance from the same inventory without resubmitting the payment. No bank or save-file edits.
 +
 +Run `cargo test --locked -p winmac -p winmac-hle -p winmac-gpu` for the local test suites. The launch log should say “Cheat phone    ready”. After a WinMac update, review the changes before reapplying them to another version.
 --- a/tools/macos/launcher/App.swift
 +++ b/tools/macos/launcher/App.swift
-@@ -128,7 +128,10 @@
+@@ -123,7 +123,10 @@
                              ProgressView().controlSize(.small)
                              Text("Installing \(release.tag_name)… Keep WinMac open.")
                          } else {
@@ -6959,7 +7660,7 @@
                              Spacer()
                              Link("Release notes", destination: URL(string: "https://github.com/sahib453/WinMac/releases/latest")!)
                              Button("Later") { updater.available = nil }
-@@ -262,6 +265,22 @@
+@@ -257,6 +260,22 @@
                  Label("Press F10 (or fn + F10) in game to change quick settings.", systemImage: "keyboard")
                      .foregroundStyle(mint)
              }
@@ -6975,7 +7676,7 @@
 +                    } else {
 +                        Text(s.settings.sidekick
 +                            ? "Open S on the phone in free roam. Saves are backed up before play. Some changes can persist."
-+                            : "Story mode shortcuts on the in-game phone · Series 1.0.2.1").foregroundStyle(.secondary)
++                            : "Story mode shortcuts on the in-game phone").foregroundStyle(.secondary)
 +                    }
 +                }
 +            }
@@ -7023,7 +7724,7 @@
          result["WINMAC_GPU"] = "metal"
          if hardwareRays {
              result["RAYS_PLUS"] = "1"
-@@ -517,6 +542,7 @@
+@@ -524,6 +549,7 @@
      }
 
      func problem(root: URL) -> String? {
@@ -7031,7 +7732,7 @@
          if let padProblem { return padProblem }
          let fm = FileManager.default
          let base = root.resolvingSymlinksInPath().path.lowercased()
-@@ -607,6 +633,9 @@
+@@ -614,6 +640,9 @@
          for key in ignoredOverrides { base.removeValue(forKey: key) }
          var launch = base.merging(environment) { _, new in new }
          if prepareRecent { launch["WINMAC_PREWARM"] = "recent" }
@@ -7041,7 +7742,7 @@
          p.environment = launch
          return p
      }
-@@ -614,6 +643,7 @@
+@@ -621,6 +650,7 @@
      static var baseEnvironment: [String: String] {
          var env = ProcessInfo.processInfo.environment
          env.removeValue(forKey: "WM_LAUNCHER_PRESET")
