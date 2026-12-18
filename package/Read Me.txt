@@ -91,8 +91,9 @@ Quit the game and WinMac before each change.
   “Install or Update Sidekick.command” and choose the same WinMac folder.
   The installer replaces the old version. Leave WinMac.app in place.
 
-• WinMac update — Check for a compatible Sidekick release first. WinMac’s
-  updater removes Sidekick. Install the matching Sidekick version afterward.
+• WinMac update — If you want to keep using Sidekick, check for a ZIP
+  that supports the new WinMac version before you update. Choose Later
+  if there’s no match. If you already updated, follow the steps below.
 
 • Uninstall — Run “Uninstall Sidekick.command” from the matching download.
   Choose the same WinMac folder. Keep tools/.sidekick intact until removal
@@ -100,11 +101,33 @@ Quit the game and WinMac before each change.
   saves and backups stay in place.
 
 
+Enable Sidekick disappeared after a WinMac update
+------------------------------------------------
+Update & Restart replaces the launcher and removes Sidekick, including
+the checkbox and phone icon. Your saves and existing Sidekick backups
+stay in place. There’s no need to restore a save or run the old uninstaller.
+
+1. Check the version at the bottom of WinMac’s sidebar.
+2. Visit https://github.com/TrigsC/Sidekick/releases and match the WinMac
+   version in the ZIP filename exactly. For example, WinMac 0.1.10 needs
+   a ZIP ending in -WinMac-0.1.10.zip. This package is for 0.1.9 only.
+3. If there’s no match, keep playing without Sidekick until a compatible
+   release is available. Leave the old launcher and patch files in the
+   updater’s backup folder.
+4. When a matching ZIP is available, quit the game and WinMac. Extract
+   that ZIP and run “Install or Update Sidekick.command”. Choose the
+   updated folder containing WinMac.app and setup.sh.
+5. Reopen that WinMac.app. On Play, check Enable Sidekick, then start the
+   game. Look for the S icon on the phone in free roam.
+
+
 Troubleshooting and backups
 ---------------------------
-Missing checkbox? Open WinMac.app from the folder you chose in step 4.
-If Terminal reports a version mismatch or edited files, keep your files
-and use a clean, compatible WinMac release in a separate folder.
+Missing checkbox? If WinMac just updated, follow the steps above.
+Otherwise, open WinMac.app from the folder you chose in step 4 of Install
+Sidekick. If Terminal reports a version mismatch, check the ZIP filename
+against your WinMac version. For edited files, keep your changes and use
+a clean, compatible WinMac release in a separate folder.
 
 Missing S icon? Check Enable Sidekick. In Graphics, turn on In-game settings
 (F10). In Controls, set Control layout to PC or Legacy. Both support

@@ -6,6 +6,8 @@ Sidekick adds an **S** icon to the in-game phone in story mode. Open it to refil
 
 [**Download Sidekick 0.1.3 for Mac**](https://github.com/TrigsC/Sidekick/releases/download/v0.1.3/Sidekick-0.1.3-preview-WinMac-0.1.9.zip) · [SHA-256 checksum](https://github.com/TrigsC/Sidekick/releases/download/v0.1.3/Sidekick-0.1.3-preview-WinMac-0.1.9.zip.sha256) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.3)
 
+**Updated WinMac and lost the Enable Sidekick checkbox?** [How to get Sidekick back](#after-a-winmac-update). The 0.1.3 download above supports WinMac **0.1.9 only**.
+
 <p align="center">
   <a href="docs/screenshots/home-screen.jpg"><img src="docs/screenshots/home-screen.jpg" width="32%" alt="The pink Sidekick S icon on the fourth row of the in-game phone"></a>
   <a href="docs/screenshots/quick-actions.jpg"><img src="docs/screenshots/quick-actions.jpg" width="32%" alt="Quick actions, Teleport and Undo side by side, and three cash amounts"></a>
@@ -35,7 +37,25 @@ To restore, quit the game and WinMac. In the title’s data folder, move the cur
 
 ## Updates and removal
 
-Run the new ZIP’s installer against the same folder to update Sidekick. WinMac upgrades replace Sidekick, so check compatibility before upgrading WinMac. To remove Sidekick, quit both apps and run **Uninstall Sidekick.command** from the matching download.
+### After a WinMac update
+
+WinMac’s **Update & Restart** replaces the launcher and removes Sidekick. The **Enable Sidekick** checkbox and the phone’s **S** icon disappear. Your story saves and existing Sidekick backups stay in place. You don’t need to restore a save or run the old uninstaller.
+
+1. Check the WinMac version at the bottom of the launcher sidebar.
+2. Open [Sidekick Releases](https://github.com/TrigsC/Sidekick/releases) and find a ZIP whose filename ends in your exact WinMac version. For example, WinMac **0.1.10** needs a ZIP ending in `-WinMac-0.1.10.zip`.
+3. **No matching ZIP yet?** You can keep playing without Sidekick. Wait for a compatible release. Leave the old launcher and patch files in the updater’s backup folder.
+4. Once a matching ZIP is available, quit the game and press **⌘Q** in WinMac. Extract the ZIP and run **Install or Update Sidekick.command**. Choose the updated folder containing **WinMac.app** and **setup.sh**.
+5. Reopen that **WinMac.app**, go to **Play** and check **Enable Sidekick**. Start the game and look for **S** on the phone in free roam.
+
+If you need Sidekick for your next session, check for a matching ZIP **before** updating WinMac. Choose **Later** if one isn’t available.
+
+### Updating Sidekick on the same WinMac version
+
+Quit the game and WinMac. Extract the new matching ZIP and run **Install or Update Sidekick.command** on the same WinMac folder. The installer replaces the previous Sidekick version.
+
+### Removing Sidekick
+
+Quit the game and WinMac. Run **Uninstall Sidekick.command** from the matching download and choose the same WinMac folder.
 
 ## What’s included
 
