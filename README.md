@@ -2,16 +2,17 @@
 
 Sidekick adds an **S** icon to the in-game phone in story mode. Open it to refill health and armor, toggle God Mode, manage ammo and focus, clear a pursuit, repair a vehicle, add cash, adjust physical attributes or travel to a waypoint. In **Bond & crime**, you can change Jason and Lucia’s relationship and edit their criminal profiles.
 
-**Sidekick 0.1.5 preview** requires a configured [WinMac 0.1.11 release](https://github.com/sahib453/WinMac/releases/tag/v0.1.11), Apple Silicon, Xcode Command Line Tools and your own compatible Series 1.0.2.1 game.
+**Sidekick 0.1.6 preview** requires a configured [WinMac 0.1.13 release](https://github.com/sahib453/WinMac/releases/tag/v0.1.13), Apple Silicon, Xcode Command Line Tools and your own compatible Series 1.0.2.1 game.
 
-We tested Sidekick 0.1.5 on Apple Silicon using Rosetta 2 (x86_64). WinMac’s optional **Native ARM64 Wine** runtime remains unverified. For the tested setup, select **Rosetta 2** under **Performance → Wine runtime**.
+**Rosetta 2 only.** In WinMac, select **Performance → Wine runtime → Rosetta 2**. Native ARM64 Wine is untested and unsupported in Sidekick 0.1.6.
 
-[**Download Sidekick 0.1.5 for Mac**](https://github.com/TrigsC/Sidekick/releases/download/v0.1.5/Sidekick-0.1.5-preview-WinMac-0.1.11.zip) · [SHA-256 checksum](https://github.com/TrigsC/Sidekick/releases/download/v0.1.5/Sidekick-0.1.5-preview-WinMac-0.1.11.zip.sha256) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.5)
+[**Download Sidekick 0.1.6 for Mac**](https://github.com/TrigsC/Sidekick/releases/download/v0.1.6/Sidekick-0.1.6-preview-WinMac-0.1.13.zip) · [SHA-256 checksum](https://github.com/TrigsC/Sidekick/releases/download/v0.1.6/Sidekick-0.1.6-preview-WinMac-0.1.13.zip.sha256) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.6)
 
 **Updated WinMac and lost the Enable Sidekick checkbox?** [How to get Sidekick back](#after-a-winmac-update).
 
 | WinMac version | Sidekick version | Where to get it |
 | --- | --- | --- |
+| 0.1.13 | 0.1.6 preview (Rosetta 2) | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.6/Sidekick-0.1.6-preview-WinMac-0.1.13.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.6) |
 | 0.1.11 | 0.1.5 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.5/Sidekick-0.1.5-preview-WinMac-0.1.11.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.5) |
 | 0.1.10 | 0.1.4 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.4/Sidekick-0.1.4-preview-WinMac-0.1.10.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.4) |
 | 0.1.9 | 0.1.3 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.3/Sidekick-0.1.3-preview-WinMac-0.1.9.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.3) |
@@ -33,7 +34,7 @@ Each installer checks the exact WinMac version. If you don’t see a matching ZI
 4. Open **WinMac.app → Play**, check **Enable Sidekick** and start the game.
 5. In free roam press D-pad Up or the Up Arrow. Select **S** on the fourth row.
 
-The preview is unsigned. Read the guide included in your ZIP or the [0.1.5 Mac installation guide](package/Read%20Me.txt) for the verification prompt, controls, backups and troubleshooting.
+The preview is unsigned. Read the guide included in your ZIP or the [0.1.6 Mac installation guide](package/Read%20Me.txt) for the verification prompt, controls, backups and troubleshooting.
 
 ## Bond & crime
 
@@ -46,6 +47,8 @@ Each character has a separate criminal profile. Select **+** on Jason’s or Luc
 ## One rolling backup
 
 Before each supported launch with **Enable Sidekick** checked, WinMac copies your existing saves and verifies every file. Only then does it replace the previous automatic backup. If copying or verification fails, startup stops and your previous backup stays intact. Turning Sidekick off or uninstalling it leaves the backup alone.
+
+WinMac 0.1.13 shares saves across runtimes by default. Check **System → Saves** for the folder. A custom `data_dir` or `WINMAC_DATA_DIR` takes precedence. WinMac keeps migration copies in `Backups`, separately from Sidekick’s rolling backup.
 
 **Keep a separate manual save.** The backup captures the start of your most recent session. If you save a change you regret, restore the backup **before launching with Sidekick again**. Cash, stats and story progress can persist.
 
@@ -60,7 +63,7 @@ To restore, quit the game and WinMac. In the title’s data folder, move the cur
 WinMac’s **Update & Restart** replaces the launcher and removes Sidekick. The **Enable Sidekick** checkbox and the phone’s **S** icon disappear. Your story saves and existing Sidekick backups stay in place. You don’t need to restore a save or run the old uninstaller.
 
 1. Check the WinMac version at the bottom of the launcher sidebar.
-2. Open [Sidekick Releases](https://github.com/TrigsC/Sidekick/releases) and find a ZIP whose filename ends in your exact WinMac version. For example, WinMac **0.1.11** needs a ZIP ending in `-WinMac-0.1.11.zip`.
+2. Open [Sidekick Releases](https://github.com/TrigsC/Sidekick/releases) and find a ZIP whose filename ends in your exact WinMac version. For example, WinMac **0.1.13** needs a ZIP ending in `-WinMac-0.1.13.zip`.
 3. **No matching ZIP yet?** You can keep playing without Sidekick. Wait for a compatible release. Leave the old launcher and patch files in the updater’s backup folder.
 4. Once a matching ZIP is available, quit the game and press **⌘Q** in WinMac. Extract the ZIP and run **Install or Update Sidekick.command**. Choose the updated folder containing **WinMac.app** and **setup.sh**.
 5. Reopen that **WinMac.app**, go to **Play** and check **Enable Sidekick**. Start the game and look for **S** on the phone in free roam.
@@ -91,7 +94,7 @@ Run `python3 -I tools/check_winmac.py` for the same release checks or pass `--ar
 
 Run `python3 tools/release.py` from the repository root to produce the player ZIP and SHA-256 checksum in `dist/`. Only the listed package files enter the ZIP. Use `python3 tools/release.py --check` for a read-only check of the package and Git file list.
 
-Review [Sidekick.patch](package/Support/Sidekick.patch) against a clean WinMac 0.1.11 source tree. The Rust and Swift tests are included in the patch. The installed feature guide and research credits are in `docs/sidekick.md` inside WinMac.
+Review [Sidekick.patch](package/Support/Sidekick.patch) against a clean WinMac 0.1.13 source tree. The Rust and Swift tests are included in the patch. The installed feature guide and research credits are in `docs/sidekick.md` inside WinMac.
 
 ## License
 

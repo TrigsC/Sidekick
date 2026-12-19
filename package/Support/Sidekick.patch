@@ -7558,8 +7558,8 @@
 +}
 --- /dev/null
 +++ b/docs/sidekick.md
-@@ -0,0 +1,87 @@
-+# Sidekick for WinMac 0.1.11
+@@ -0,0 +1,89 @@
++# Sidekick for WinMac 0.1.13
 +
 +Open **WinMac.app → Play**, check **Enable Sidekick**, then click **Play game**. This preference starts off and saves with your launcher profile. Uncheck it before the next launch for a regular session. Use Metal with In-game settings (F10) enabled and PC or Legacy controls.
 +
@@ -7626,6 +7626,8 @@
 +
 +Keep a separate manual story save. Cash, attributes and gameplay outcomes can persist after disabling or removing Sidekick. Before each supported launch with Sidekick enabled, WinMac copies existing saves to `sidekick-backups/before-<timestamp>/saves` in the title data folder. It verifies every file before removing older automatic backups. A copy or verification failure stops startup and preserves the previous backup. Disabling or uninstalling Sidekick leaves the backup in place.
 +
++WinMac 0.1.13 shares saves across Rosetta 2 and Native ARM64 Wine by default. Check **System → Saves** for the active folder. A custom `data_dir` or `WINMAC_DATA_DIR` takes precedence. WinMac’s migration copies in `Backups` are separate from Sidekick’s rolling backup.
++
 +**Upgrading from 0.1.2 or earlier?** Move any backups you want to keep outside `sidekick-backups` before launching with Sidekick enabled. The first successful backup replaces older automatic copies.
 +
 +**Restore before the next Sidekick launch.** Quit the game and WinMac, move the current `saves` folder somewhere safe and copy the entire `saves` folder from the completed `before-` folder into its place. Skip `partial-` and `retired-` folders.
@@ -7648,19 +7650,23 @@
 +Run `cargo test --locked -p winmac -p winmac-hle -p winmac-gpu` for the local test suites. The launch log should say “Cheat phone    ready”. After a WinMac update, review the changes before reapplying them to another version.
 --- a/tools/macos/launcher/App.swift
 +++ b/tools/macos/launcher/App.swift
-@@ -125,7 +125,10 @@
-                             ProgressView().controlSize(.small)
-                             Text("Installing \(release.tag_name)… Keep WinMac open.")
+@@ -132,9 +132,12 @@
+                             Text(release.mirror == nil ? "Installing \(release.tag_name)… Keep WinMac open."
+                                  : "Building \(release.tag_name) from the mirror (a few minutes)… Keep WinMac open.")
                          } else {
 -                            Text("WinMac \(release.tag_name) is available.").bold()
-+                            VStack(alignment: .leading) {
+-                            if release.mirror != nil {
+-                                Text("From the mirror, as GitHub didn’t answer.").foregroundStyle(.secondary)
++                            VStack(alignment: .leading, spacing: 3) {
 +                                Text("WinMac \(release.tag_name) is available.").bold()
++                                if release.mirror != nil {
++                                    Text("From the mirror, as GitHub didn’t answer.").foregroundStyle(.secondary)
++                                }
 +                                Text("Updating removes Sidekick. Check for a compatible Sidekick release first.").font(.caption)
-+                            }
+                             }
                              Spacer()
-                             Link("Release notes", destination: URL(string: "https://github.com/sahib453/WinMac/releases/latest")!)
-                             Button("Later") { updater.available = nil }
-@@ -275,6 +278,22 @@
+                             if release.mirror == nil {
+@@ -288,6 +291,22 @@
                  Label("Press F10 (or fn + F10) in game to change quick settings.", systemImage: "keyboard")
                      .foregroundStyle(mint)
              }
