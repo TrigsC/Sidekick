@@ -81,16 +81,18 @@ def apply(stage, name):
     subprocess.run(argv + [str(HERE/name)], cwd=stage, check=True)
 
 
-def build(stage, work):
+def build(stage):
     print('Building the WinMac launcher locally. This may take a minute…', flush=True)
-    swift = ['Launch','Bindings','Controls','Update','Session','Style','SetupGuide','DualSense','App']
+    swift = ['Launch','Bindings','Controls','Update','Session','Style','SetupGuide','DualSense','App','CommunityModel','Community']
     files = ['tools/macos/launcher/'+n+'.swift' for n in swift]
-    subprocess.run(['/usr/bin/swiftc','-target','arm64-apple-macosx15.0','-O',
-                    '-module-cache-path',str(work/'cache'), *files, '-o', str(work/'WinMac')],
-                   cwd=stage, check=True)
-    # Finder may add metadata to bundles created under Documents, preventing signing.
-    # Sign a new local copy and verify again after transferring its contents.
+    # Keep compiler caches outside the update lock. File providers can recreate
+    # empty cache directories in Documents after a successful installation.
     with tempfile.TemporaryDirectory(prefix='Sidekick-') as folder:
+        work = Path(folder)
+        subprocess.run(['/usr/bin/swiftc','-target','arm64-apple-macosx15.0','-O',
+                        '-module-cache-path',str(work/'cache'), *files, '-o', str(work/'WinMac')],
+                       cwd=stage, check=True)
+        # Sign outside Documents to avoid Finder metadata on the bundle.
         signed = Path(folder)/APP
         copy_app(stage/APP, signed)
         copy_file(work/'WinMac', signed/EXE)
@@ -204,7 +206,7 @@ def prepare(root, work, remove):
             copy_file(root/name, stage/name)
         apply(stage, 'Sidekick.patch')
         verify(stage, final)
-        build(stage, work)
+        build(stage)
         receipt = dict(version=VERSION, winmac=WM, original=original, installed=final,
                        app=app_hash(stage/APP), backup=app_hash(backup))
         (saved/'receipt.json').write_text(json.dumps(receipt, indent=2))

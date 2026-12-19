@@ -1,10 +1,10 @@
-Sidekick 0.1.4 preview  •  WinMac 0.1.10
+Sidekick 0.1.5 preview  •  WinMac 0.1.11
 
 Sidekick adds story mode shortcuts to your in-game phone. You’ll still
 launch the game from WinMac.
 
 You’ll need an Apple Silicon Mac, the Xcode Command Line Tools and a working
-WinMac 0.1.10 release with your own Series 1.0.2.1 game.
+WinMac 0.1.11 release with your own Series 1.0.2.1 game.
 
 Make a separate manual save before trying Sidekick. It uses your usual
 story saves. Cash, physical attributes and mission progress can stay in
@@ -34,7 +34,7 @@ Install Sidekick
    path, press Command-Shift-G in the picker, paste it, then press Return
    and click Choose.
 
-5. Wait for Terminal to report “Sidekick 0.1.4 installed” or “Sidekick 0.1.4
+5. Wait for Terminal to report “Sidekick 0.1.5 installed” or “Sidekick 0.1.5
    is already installed”. Open WinMac.app from the folder you chose.
 
 
@@ -118,8 +118,8 @@ stay in place. There’s no need to restore a save or run the old uninstaller.
 
 1. Check the version at the bottom of WinMac’s sidebar.
 2. Visit https://github.com/TrigsC/Sidekick/releases and match the WinMac
-   version in the ZIP filename exactly. For example, WinMac 0.1.10 needs
-   a ZIP ending in -WinMac-0.1.10.zip, like this one.
+   version in the ZIP filename exactly. For example, WinMac 0.1.11 needs
+   a ZIP ending in -WinMac-0.1.11.zip, like this one.
 3. If there’s no match, keep playing without Sidekick until a compatible
    release is available. Leave the old launcher and patch files in the
    updater’s backup folder.

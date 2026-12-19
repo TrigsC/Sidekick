@@ -33,6 +33,7 @@ TARGETS = {
     'crates/winmac-gpu/src/overlay.rs', 'crates/winmac-gpu/src/overlay/phone.rs',
     'crates/winmac-hle/src/modules/gameinput.rs', 'crates/winmac-hle/src/settings.rs',
     'crates/winmac-hle/src/settings/menu.rs', 'crates/winmac-hle/src/settings/phone.rs',
+    'tools/macos/launcher/CommunityModel.swift', 'tools/macos/tests/CommunityTests.swift',
     'tools/macos/launcher/App.swift', 'tools/macos/launcher/Launch.swift',
     'tools/macos/tests/Launcher.swift', 'docs/sidekick.md',
 }

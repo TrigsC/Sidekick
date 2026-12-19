@@ -6564,7 +6564,7 @@
  #[cfg(any(windows, test))]
  #[path = "pad_map.rs"]
  mod pad_map;
-@@ -591,6 +600,24 @@
+@@ -726,6 +735,24 @@
      // SAFETY: bound, before any title thread starts. The vehicle observer
      // checks the code locations and the call before installing.
      unsafe { vehicle_notch::install(&image) };
@@ -6797,7 +6797,7 @@
 +}
 --- a/crates/winmac-hle/src/modules/gameinput.rs
 +++ b/crates/winmac-hle/src/modules/gameinput.rs
-@@ -157,6 +157,7 @@
+@@ -191,6 +191,7 @@
          "Left" => 0x25,
          "Right" => 0x27,
          // The settings menu's key (`crate::settings`), for a scripted run.
@@ -6805,7 +6805,7 @@
          "F10" => 0x79,
          k if k.len() == 1 && k.as_bytes()[0].is_ascii_alphanumeric() => k.as_bytes()[0].to_ascii_uppercase(),
          _ => return None,
-@@ -253,6 +254,7 @@
+@@ -287,6 +288,7 @@
  /// The host actions held before filtering, including the View + Menu chord.
  fn menu_actions(pads: &[Option<PadState>; PADS], keys: &[KeyState]) -> u32 {
      use crate::settings as menu;
@@ -6813,7 +6813,7 @@
      // Virtual keys: F10, the arrows, Enter, Escape, Tab, Page Up, Page Down.
      const KEYS: [(u8, u32); 10] = [
          (0x79, menu::TOGGLE),
-@@ -280,6 +282,13 @@
+@@ -314,6 +316,13 @@
          .iter()
          .filter(|(vk, _)| keys.iter().any(|k| k.virtual_key == *vk))
          .fold(0, |all, (_, action)| all | action);
@@ -6847,16 +6847,16 @@
      page: usize,
      dualsense: bool,
      usb: winmac_gpu::dualsense::UsbStatus,
-@@ -223,6 +224,9 @@
-             show(s);
-             return true;
+@@ -301,6 +302,9 @@
          }
-+    }
+     }
+     let fresh = std::mem::take(&mut s.menu.fresh);
 +    if !s.menu.open && s.menu.phone.poll(pressed, dualsense) {
 +        return true;
-     }
++    }
      if pressed & TOGGLE != 0 {
          if s.menu.open {
+             close(s);
 --- /dev/null
 +++ b/crates/winmac-hle/src/settings/phone.rs
 @@ -0,0 +1,696 @@
@@ -7559,7 +7559,7 @@
 --- /dev/null
 +++ b/docs/sidekick.md
 @@ -0,0 +1,87 @@
-+# Sidekick for WinMac 0.1.10
++# Sidekick for WinMac 0.1.11
 +
 +Open **WinMac.app → Play**, check **Enable Sidekick**, then click **Play game**. This preference starts off and saves with your launcher profile. Uncheck it before the next launch for a regular session. Use Metal with In-game settings (F10) enabled and PC or Legacy controls.
 +
@@ -7648,7 +7648,7 @@
 +Run `cargo test --locked -p winmac -p winmac-hle -p winmac-gpu` for the local test suites. The launch log should say “Cheat phone    ready”. After a WinMac update, review the changes before reapplying them to another version.
 --- a/tools/macos/launcher/App.swift
 +++ b/tools/macos/launcher/App.swift
-@@ -123,7 +123,10 @@
+@@ -125,7 +125,10 @@
                              ProgressView().controlSize(.small)
                              Text("Installing \(release.tag_name)… Keep WinMac open.")
                          } else {
@@ -7660,7 +7660,7 @@
                              Spacer()
                              Link("Release notes", destination: URL(string: "https://github.com/sahib453/WinMac/releases/latest")!)
                              Button("Later") { updater.available = nil }
-@@ -257,6 +260,22 @@
+@@ -275,6 +278,22 @@
                  Label("Press F10 (or fn + F10) in game to change quick settings.", systemImage: "keyboard")
                      .foregroundStyle(mint)
              }
@@ -7683,9 +7683,20 @@
              heading("Launch options")
              options(quick)
              switch s.settings.values["RAYS"] {
+--- a/tools/macos/launcher/CommunityModel.swift
++++ b/tools/macos/launcher/CommunityModel.swift
+@@ -184,7 +184,7 @@
+ enum ConfigMapping {
+     /// The player's own controls: a shared config neither carries nor changes them.
+     static let personal: Set<String> = Set(inputOptions.map(\.id)).union(PadOptions.keys)
+-        .union(["WINMAC_DUALSENSE_SWIPES", "WINMAC_MOUSE_PAD", "WINMAC_STEER_RAMP"])
++        .union([Settings.phoneKey, "WINMAC_DUALSENSE_SWIPES", "WINMAC_MOUSE_PAD", "WINMAC_STEER_RAMP"])
+
+     /// Switches that describe one machine's install or session, or that the launcher adds by itself.
+     static let machine: Set<String> = [
 --- a/tools/macos/launcher/Launch.swift
 +++ b/tools/macos/launcher/Launch.swift
-@@ -362,6 +362,30 @@
+@@ -367,6 +367,30 @@
      var folder = ""
      var profile = ""
      var keepLog = false
@@ -7716,7 +7727,7 @@
      var values: [String: String] = [:]
      var extra: [String: String] = [:]
 
-@@ -499,6 +523,7 @@
+@@ -545,6 +569,7 @@
              result["WINMAC_PROMPTS"] = "xbox"
              result["WINMAC_ONE_PAD"] = "0"
          }
@@ -7724,7 +7735,7 @@
          result["WINMAC_GPU"] = "metal"
          if hardwareRays {
              result["RAYS_PLUS"] = "1"
-@@ -524,6 +549,7 @@
+@@ -570,6 +595,7 @@
      }
 
      func problem(root: URL) -> String? {
@@ -7732,17 +7743,18 @@
          if let padProblem { return padProblem }
          let fm = FileManager.default
          let base = root.resolvingSymlinksInPath().path.lowercased()
-@@ -614,6 +640,9 @@
-         for key in ignoredOverrides { base.removeValue(forKey: key) }
-         var launch = base.merging(environment) { _, new in new }
-         if prepareRecent { launch["WINMAC_PREWARM"] = "recent" }
-+        if prepareRecent || launch["WINMAC_PREWARM"] == "only" {
+@@ -664,6 +690,10 @@
+         } else if prepareRecent {
+             launch["WINMAC_PREWARM"] = "recent"
+         }
++        // Preparation-only runs must leave Sidekick off. Full preparation continues into play.
++        if let mode = launch["WINMAC_PREWARM"], ["only", "recent", "pipelines"].contains(mode) {
 +            launch.removeValue(forKey: Self.phoneKey)
 +        }
          p.environment = launch
          return p
      }
-@@ -621,6 +650,7 @@
+@@ -671,6 +701,7 @@
      static var baseEnvironment: [String: String] {
          var env = ProcessInfo.processInfo.environment
          env.removeValue(forKey: "WM_LAUNCHER_PRESET")
@@ -7750,9 +7762,27 @@
          env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:\(NSHomeDirectory())/.cargo/bin:" + (env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin")
          return env
      }
+--- a/tools/macos/tests/CommunityTests.swift
++++ b/tools/macos/tests/CommunityTests.swift
+@@ -45,6 +45,15 @@
+         precondition(m1.matchScore(chip: "M2", family: 8, ram: 16) < any16.matchScore(chip: "M2", family: 8, ram: 16))
+
+         // Applying the maintainer's set: FSR 4 Lite and Balanced are the launcher's defaults, so they stay unset.
++        // The player's Sidekick choice stays local in either direction.
++        var phone = Settings()
++        phone.sidekick = true
++        precondition(ConfigMapping.switches(from: phone)[Settings.phoneKey] == nil)
++        precondition(ConfigMapping.apply([:], to: phone).sidekick)
++        precondition(ConfigMapping.apply([Settings.phoneKey: "0"], to: phone).sidekick)
++        phone.sidekick = false
++        precondition(ConfigMapping.apply([Settings.phoneKey: "1"], to: phone).sidekick == Settings.sidekickSession)
++
+         var mine = Settings()
+         mine.exe = "/game.exe"
+         mine.folder = "/games"
 --- a/tools/macos/tests/Launcher.swift
 +++ b/tools/macos/tests/Launcher.swift
-@@ -361,6 +361,33 @@
+@@ -361,6 +361,39 @@
      }
 
      static func main() throws {
@@ -7772,6 +7802,12 @@
 +        precondition(phone.sidekick && phone.exe == old.exe && phone.keepLog)
 +        precondition(phone.process(root: rootURL).environment?[key] == "1")
 +        precondition(phone.process(root: rootURL, prepareRecent: true).environment?[key] == nil)
++        for mode in ["recent", "pipelines", "only"] {
++            precondition(phone.process(root: rootURL, prewarmMode: mode).environment?[key] == nil)
++        }
++        for mode in ["full", "auto", "0", "1"] {
++            precondition(phone.process(root: rootURL, prewarmMode: mode).environment?[key] == "1")
++        }
 +        precondition(phone.command.contains(key + "='1'"))
 +        phone.values["WINMAC_SETTINGS_MENU"] = "0"
 +        precondition(phone.sidekickProblem != nil)

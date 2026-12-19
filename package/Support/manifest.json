@@ -1,11 +1,12 @@
 {
   "inputs": {
-    "Cargo.toml": "ccb6e0b148d3a5af93ecbc11bde871f8434144b19792bfdbeb542d51d17c4112",
-    "tools/macos/launcher/Bindings.swift": "3133f1931b05e4af4acc91a11bde3a8cd0d45addf8c593000abd2cbb9758c683",
-    "tools/macos/launcher/Controls.swift": "cc598e9b95436a594ef1d6ed4373d86b704e4447ec67347b61158bd87e5ce98e",
+    "Cargo.toml": "089a73512052c4f125b8a4bb1c2fd24191d65091fb8f3bf6a612fa91022f311f",
+    "tools/macos/launcher/Bindings.swift": "e46f062233d8e201ebbb455e864d565709dfc9cedcf53ba2e050056f55c248d9",
+    "tools/macos/launcher/Community.swift": "33a3f13df624d928f25a9c281c54b212b2cce74cad33b22b8a058493a2166b69",
+    "tools/macos/launcher/Controls.swift": "071ff2a378b8fc45d34ddcba8f19f84f3bf8adba435e226af83a7fb9e516bd89",
     "tools/macos/launcher/DualSense.swift": "240b80398062692aff584a40c8ba1521fd7809e4516be2a1cdf41e466c05335b",
-    "tools/macos/launcher/Session.swift": "35a203cde4dd6e14b5b2ebf296312d7b6c5c50464909dbea973b06fc1442a760",
-    "tools/macos/launcher/SetupGuide.swift": "73a126b9d3d2d5ec8e7697f30a281d472dc1dd713893017436282e715c10f3dd",
+    "tools/macos/launcher/Session.swift": "5f7179d9329d38c8909d2bf9b1dc1b6f9683d685c326d9f91ae78e7f8be84826",
+    "tools/macos/launcher/SetupGuide.swift": "bdcec7a0dfe178445f20ef135ef2a89061adc3a6d6c8bfa7269edb2eaa40d0a7",
     "tools/macos/launcher/Style.swift": "463b1d18a44945c5fa6aab56ac67a3f7044374e16a79509edba8b4477b1ca75c",
     "tools/macos/launcher/Update.swift": "a9a0854465434da67b93945af34a46f119916dedee51df14a2bd03ccf6d41044"
   },
@@ -20,17 +21,19 @@
     "apps/winmac/src/phone/gear.rs": "9fd971ccb181ceebd602f1c837285d097dcd746954a8b2e24d63a641055882e4",
     "apps/winmac/src/phone/story.rs": "2a4ec2242e699aa640fe398a01f7a038a3f7758600c58e72cab75216736595b2",
     "apps/winmac/src/phone/travel.rs": "d12c363d4b24f2502d4177830cd8f3dbf047231c067b7c905510dd68a6367ace",
-    "apps/winmac/src/run.rs": "f5da1670ac21711e502d3539b56ab52ed6e70b10647818251233586e408de256",
+    "apps/winmac/src/run.rs": "f4cf46610d939cb89af127d97b6f232632af23710ead3ae34387fa31113803f1",
     "crates/winmac-gpu/src/overlay.rs": "5526c1e588b99d8539a34ff7db931e29f37c2ca76c4b8e7ed7f99cad976b5f55",
     "crates/winmac-gpu/src/overlay/phone.rs": "718271e3d7195649f5d2c2834f34de1b494d1975c1ac4e4d88c507bdc6e8252e",
-    "crates/winmac-hle/src/modules/gameinput.rs": "ca8b47eaab66aa781391a2531e96ae5618ea3179ab78161a6f7d0bdb43209815",
-    "crates/winmac-hle/src/settings.rs": "e209d1deb96e7c9bf8634fe547985948d4f845cc3cd25583f21d7253082215e2",
-    "crates/winmac-hle/src/settings/menu.rs": "ffbf79698ab730183ba1ee530c2219d765dce97d220a3d7e02379baac6f55710",
+    "crates/winmac-hle/src/modules/gameinput.rs": "342092d95156d070a72a50e2976c09503d731cd14440776a1bf21a3a357c95c4",
+    "crates/winmac-hle/src/settings.rs": "508ea5b72ee3e8b607bb47b27fdd6d47dbccd82f7081917d854cb8d4abf53ab0",
+    "crates/winmac-hle/src/settings/menu.rs": "8f799d30279d3985c7e972a6319070ca2fccfbedf9c7c6cc823bbf1c5698f8f1",
     "crates/winmac-hle/src/settings/phone.rs": "82b757e131ce08880001e403bbed9412dc7465206c7132665ec759ae3a9cd817",
-    "docs/sidekick.md": "0c628f3e6b28695e555ebdd1ffe910d1a48a7dae7760ad751a8f632e418ce7ae",
-    "tools/macos/launcher/App.swift": "ec092a9127a3f10dbfcfdcf810e635e46668dfe20128bf37d15855989339c226",
-    "tools/macos/launcher/Launch.swift": "b998d976c374173d913a3b111dd42eb050d4532944bbf9ad40fc6f3defd5679e",
-    "tools/macos/tests/Launcher.swift": "fa82f23c88cc18f6ef5b84ca164e958d850b543ef0fd659bcb11ab96685f15d2"
+    "docs/sidekick.md": "d8e769e6d885966a318fb4c1f1ec99e482b745c9a7ee84c35988c69bbc19cabb",
+    "tools/macos/launcher/App.swift": "0ce09d8a6af836ee1b3aa91b1978beda0c32eb4d4aa07fe1a16396c9c20fd319",
+    "tools/macos/launcher/CommunityModel.swift": "01be7a8b6234f2fbfcb20e4d387a0f74417fb0c5d75e0cf3e1b3f5060ef463de",
+    "tools/macos/launcher/Launch.swift": "35442942f448f92b48821d9bae771d116676d744d7050572a4c4c06247b58272",
+    "tools/macos/tests/CommunityTests.swift": "aa2c5548e9bfcb96ca0a5a09849480905061e99b9bd2ee593c4da09a77de9eba",
+    "tools/macos/tests/Launcher.swift": "1cd0514273567504087ca69fdedf2d8cf323413e4ce18eb43dd65073a6d20afc"
   },
   "original": {
     "apps/winmac/src/ifruit.rs": null,
@@ -43,21 +46,23 @@
     "apps/winmac/src/phone/gear.rs": null,
     "apps/winmac/src/phone/story.rs": null,
     "apps/winmac/src/phone/travel.rs": null,
-    "apps/winmac/src/run.rs": "6f9be44f0486f55af5c3c41b27359d77f40e5257f499e60b2003958d556b6a0a",
+    "apps/winmac/src/run.rs": "9f49e46fbdb49fe8cd98cb430a58a3854808413322298e35c4d573897a4e298a",
     "crates/winmac-gpu/src/overlay.rs": "b9274455978e653364d6f7dd54db4c1b5b5f535af154b584579423d871d69d16",
     "crates/winmac-gpu/src/overlay/phone.rs": null,
-    "crates/winmac-hle/src/modules/gameinput.rs": "765a5920c6f37c9dfeecc04d4cb5c1f57dd3e94d3986ae843adb57cac09cf9d2",
-    "crates/winmac-hle/src/settings.rs": "f2dcb60e13738349d92e2b5e1922d9950ae2450a2985b30748b475db6c45c764",
-    "crates/winmac-hle/src/settings/menu.rs": "a6e9643b720637865dc899619c86e1a5083af1ec4be0e74fc0eda589fefcf598",
+    "crates/winmac-hle/src/modules/gameinput.rs": "da91912fceef9d79d0d9f18caedbd1b87d2a28f5105b84a2385135f07c950a23",
+    "crates/winmac-hle/src/settings.rs": "3382365c6bca56de369de8038a7fea583a0c1a01b62804d4f70b9330b2261c6b",
+    "crates/winmac-hle/src/settings/menu.rs": "883852f3aa53a35e4cce7569b3967ac7a68b3dac8cc6e1f2205133cb6fcc3bf4",
     "crates/winmac-hle/src/settings/phone.rs": null,
     "docs/sidekick.md": null,
-    "tools/macos/launcher/App.swift": "e5a276880d09cd7b7150637ad6864c86a08308f2c43f5b92b11a122a68beee81",
-    "tools/macos/launcher/Launch.swift": "bab39b2be7bf08c11312330d7859c4429028127424a10228ec3422f6b668d519",
-    "tools/macos/tests/Launcher.swift": "74f20e61529f05c89f4d6a65e314a75634c4bf24d966112c2267862f766feb4f"
+    "tools/macos/launcher/App.swift": "722de34e8ad228209411d693cc6e06c4bd67f07a3a8bb641c439db13999e1b61",
+    "tools/macos/launcher/CommunityModel.swift": "cdbb837637b3e16145f605a724c90b3ad44235d0a0a9659b13ac69407c67c09c",
+    "tools/macos/launcher/Launch.swift": "baef5e2877bbdf860d0c87b347c887242934d043ef13c9d478b5da536280493a",
+    "tools/macos/tests/CommunityTests.swift": "767ba8d851da0a7bd3915973277e83ec0fdb94e75286fd00e2caaa8b73f33ba7",
+    "tools/macos/tests/Launcher.swift": "82fa27011135e31797014242a93c4b6eb3168fe6cb8ce2e0cd77d63f2b6e17e3"
   },
   "patches": {
-    "Sidekick.patch": "98b86af688c094fc39bc4caa8272216d77e31abd1c16cde926a5d08a29437d96"
+    "Sidekick.patch": "b55b447318eab63a3df03c9cdf15cb59733d06dc19d8ff416506c5fcfbc0717c"
   },
-  "version": "0.1.4",
-  "winmac": "0.1.10"
+  "version": "0.1.5",
+  "winmac": "0.1.11"
 }
