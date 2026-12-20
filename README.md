@@ -4,7 +4,7 @@ Sidekick adds an **S** icon to the in-game phone in story mode. Open it to refil
 
 **Sidekick 0.1.6 preview** requires a configured [WinMac 0.1.13 release](https://github.com/sahib453/WinMac/releases/tag/v0.1.13), Apple Silicon, Xcode Command Line Tools and your own compatible Series 1.0.2.1 game.
 
-**Rosetta 2 only.** In WinMac, select **Performance → Wine runtime → Rosetta 2**. Native ARM64 Wine is untested and unsupported in Sidekick 0.1.6.
+The same ZIP works with **Rosetta 2** and **Native ARM64 (FEX)**. [ARM64 support is experimental](#wine-runtime).
 
 [**Download Sidekick 0.1.6 for Mac**](https://github.com/TrigsC/Sidekick/releases/download/v0.1.6/Sidekick-0.1.6-preview-WinMac-0.1.13.zip) · [SHA-256 checksum](https://github.com/TrigsC/Sidekick/releases/download/v0.1.6/Sidekick-0.1.6-preview-WinMac-0.1.13.zip.sha256) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.6)
 
@@ -12,7 +12,7 @@ Sidekick adds an **S** icon to the in-game phone in story mode. Open it to refil
 
 | WinMac version | Sidekick version | Where to get it |
 | --- | --- | --- |
-| 0.1.13 | 0.1.6 preview (Rosetta 2) | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.6/Sidekick-0.1.6-preview-WinMac-0.1.13.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.6) |
+| 0.1.13 | 0.1.6 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.6/Sidekick-0.1.6-preview-WinMac-0.1.13.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.6) |
 | 0.1.11 | 0.1.5 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.5/Sidekick-0.1.5-preview-WinMac-0.1.11.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.5) |
 | 0.1.10 | 0.1.4 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.4/Sidekick-0.1.4-preview-WinMac-0.1.10.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.4) |
 | 0.1.9 | 0.1.3 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.3/Sidekick-0.1.3-preview-WinMac-0.1.9.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.3) |
@@ -26,12 +26,26 @@ Each installer checks the exact WinMac version. If you don’t see a matching ZI
 </p>
 <p align="center"><em>Home screen · Quick actions · Physical attributes</em></p>
 
+## Wine runtime
+
+Choose **Performance → Wine runtime** in WinMac. If you already installed Sidekick 0.1.6 on WinMac 0.1.13, you can switch runtimes without reinstalling Sidekick. The Rosetta-only note in the bundled guide predates ARM64 testing.
+
+| WinMac runtime | Sidekick 0.1.6 status |
+| --- | --- |
+| Rosetta 2 | Tested · Recommended for first-time setup |
+| Native ARM64 (FEX) | Tested · Experimental |
+| Native ARM64 (CrossArch) | Untested |
+
+**Trying FEX?** Set up Native ARM64 Wine in WinMac first. Make a separate manual save before switching because WinMac shares saves by default. Start with **Play → Lighting → No rays (fill)**. In testing, the first launch with hardware rays showed a black screen and GPU timeouts. Hardware rays worked on a later run with cached shaders.
+
+On an M5 Pro running macOS 27.2.1, we verified the phone menu, God Mode, ammo and focus toggles, full armor, rolling backups and save/reload of relationship and criminal profile changes. The test used scripted controls and required local Wine and FEX setup workarounds. Combat immunity, controller input and extended play remain unverified on ARM64.
+
 ## Install
 
 1. Make a separate manual save. Quit the game and WinMac.
 2. Download the ZIP for your WinMac version from the table above. Extract it in Finder and keep the **Support** folder beside the commands.
 3. Double-click **Install or Update Sidekick.command**. Choose the folder containing both **WinMac.app** and **setup.sh**. Wait for the installer to finish.
-4. Open **WinMac.app → Play**, check **Enable Sidekick** and start the game.
+4. Open **WinMac.app** and choose a [Wine runtime](#wine-runtime) under **Performance**. Go to **Play**, check **Enable Sidekick** and start the game.
 5. In free roam press D-pad Up or the Up Arrow. Select **S** on the fourth row.
 
 The preview is unsigned. Read the guide included in your ZIP or the [0.1.6 Mac installation guide](package/Read%20Me.txt) for the verification prompt, controls, backups and troubleshooting.
