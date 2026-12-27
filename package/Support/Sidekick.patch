@@ -6564,7 +6564,7 @@
  #[cfg(any(windows, test))]
  #[path = "pad_map.rs"]
  mod pad_map;
-@@ -726,6 +735,24 @@
+@@ -732,6 +741,24 @@
      // SAFETY: bound, before any title thread starts. The vehicle observer
      // checks the code locations and the call before installing.
      unsafe { vehicle_notch::install(&image) };
@@ -6797,7 +6797,7 @@
 +}
 --- a/crates/winmac-hle/src/modules/gameinput.rs
 +++ b/crates/winmac-hle/src/modules/gameinput.rs
-@@ -191,6 +191,7 @@
+@@ -195,6 +195,7 @@
          "Left" => 0x25,
          "Right" => 0x27,
          // The settings menu's key (`crate::settings`), for a scripted run.
@@ -6805,7 +6805,7 @@
          "F10" => 0x79,
          k if k.len() == 1 && k.as_bytes()[0].is_ascii_alphanumeric() => k.as_bytes()[0].to_ascii_uppercase(),
          _ => return None,
-@@ -287,6 +288,7 @@
+@@ -291,6 +292,7 @@
  /// The host actions held before filtering, including the View + Menu chord.
  fn menu_actions(pads: &[Option<PadState>; PADS], keys: &[KeyState]) -> u32 {
      use crate::settings as menu;
@@ -6813,7 +6813,7 @@
      // Virtual keys: F10, the arrows, Enter, Escape, Tab, Page Up, Page Down.
      const KEYS: [(u8, u32); 10] = [
          (0x79, menu::TOGGLE),
-@@ -314,6 +316,13 @@
+@@ -318,6 +320,13 @@
          .iter()
          .filter(|(vk, _)| keys.iter().any(|k| k.virtual_key == *vk))
          .fold(0, |all, (_, action)| all | action);
@@ -6847,7 +6847,7 @@
      page: usize,
      dualsense: bool,
      usb: winmac_gpu::dualsense::UsbStatus,
-@@ -301,6 +302,9 @@
+@@ -308,6 +309,9 @@
          }
      }
      let fresh = std::mem::take(&mut s.menu.fresh);
@@ -7558,10 +7558,12 @@
 +}
 --- /dev/null
 +++ b/docs/sidekick.md
-@@ -0,0 +1,89 @@
-+# Sidekick for WinMac 0.1.13
+@@ -0,0 +1,91 @@
++# Sidekick for WinMac 0.1.19
 +
-+Open **WinMac.app → Play**, check **Enable Sidekick**, then click **Play game**. This preference starts off and saves with your launcher profile. Uncheck it before the next launch for a regular session. Use Metal with In-game settings (F10) enabled and PC or Legacy controls.
++Open **WinMac.app → Play**, turn on **Sidekick** below the banner, then click **Play**. This preference starts off and saves with your launcher profile. Turn it off before the next launch for a regular session. Use Metal with In-game settings (F10) enabled and PC or Legacy controls.
++
++Sidekick uses WinMac’s local source build. The first start requires WinMac’s build tools and can take several minutes. Turning off Sidekick lets WinMac use its ready-built engine again if installed.
 +
 +## In free roam
 +
@@ -7626,7 +7628,7 @@
 +
 +Keep a separate manual story save. Cash, attributes and gameplay outcomes can persist after disabling or removing Sidekick. Before each supported launch with Sidekick enabled, WinMac copies existing saves to `sidekick-backups/before-<timestamp>/saves` in the title data folder. It verifies every file before removing older automatic backups. A copy or verification failure stops startup and preserves the previous backup. Disabling or uninstalling Sidekick leaves the backup in place.
 +
-+WinMac 0.1.13 shares saves across Rosetta 2 and Native ARM64 Wine by default. Check **System → Saves** for the active folder. A custom `data_dir` or `WINMAC_DATA_DIR` takes precedence. WinMac’s migration copies in `Backups` are separate from Sidekick’s rolling backup.
++WinMac 0.1.19 shares saves across Rosetta 2 and Native ARM64 Wine by default. Check **Setup → Saves** for the active folder. A custom `data_dir` or `WINMAC_DATA_DIR` takes precedence. WinMac’s migration copies in `Backups` are separate from Sidekick’s rolling backup.
 +
 +**Upgrading from 0.1.2 or earlier?** Move any backups you want to keep outside `sidekick-backups` before launching with Sidekick enabled. The first successful backup replaces older automatic copies.
 +
@@ -7650,48 +7652,26 @@
 +Run `cargo test --locked -p winmac -p winmac-hle -p winmac-gpu` for the local test suites. The launch log should say “Cheat phone    ready”. After a WinMac update, review the changes before reapplying them to another version.
 --- a/tools/macos/launcher/App.swift
 +++ b/tools/macos/launcher/App.swift
-@@ -132,9 +132,12 @@
-                             Text(release.mirror == nil ? "Installing \(release.tag_name)… Keep WinMac open."
-                                  : "Building \(release.tag_name) from the mirror (a few minutes)… Keep WinMac open.")
-                         } else {
--                            Text("WinMac \(release.tag_name) is available.").bold()
--                            if release.mirror != nil {
--                                Text("From the mirror, as GitHub didn’t answer.").foregroundStyle(.secondary)
-+                            VStack(alignment: .leading, spacing: 3) {
-+                                Text("WinMac \(release.tag_name) is available.").bold()
-+                                if release.mirror != nil {
-+                                    Text("From the mirror, as GitHub didn’t answer.").foregroundStyle(.secondary)
-+                                }
-+                                Text("Updating removes Sidekick. Check for a compatible Sidekick release first.").font(.caption)
-                             }
-                             Spacer()
-                             if release.mirror == nil {
-@@ -288,6 +291,22 @@
-                 Label("Press F10 (or fn + F10) in game to change quick settings.", systemImage: "keyboard")
-                     .foregroundStyle(mint)
-             }
-+            HStack(spacing: 12) {
-+                Image(systemName: "iphone").font(.title2).foregroundStyle(mint)
-+                VStack(alignment: .leading, spacing: 3) {
-+                    Toggle("Enable Sidekick", isOn: $s.settings.sidekick)
-+                        .toggleStyle(.checkbox).disabled(s.running || Settings.sidekickSession)
-+                    if let issue = s.settings.sidekickProblem {
-+                        Text(issue).foregroundStyle(.orange)
-+                    } else if Settings.sidekickSession {
-+                        Text("Enabled by the launch script. Open WinMac directly to change this option.").foregroundStyle(.secondary)
-+                    } else {
-+                        Text(s.settings.sidekick
-+                            ? "Open S on the phone in free roam. Saves are backed up before play. Some changes can persist."
-+                            : "Story mode shortcuts on the in-game phone").foregroundStyle(.secondary)
-+                    }
-+                }
-+            }
-             heading("Launch options")
-             options(quick)
-             switch s.settings.values["RAYS"] {
+@@ -182,9 +182,13 @@
+                          : "Building \(release.tag_name) from the mirror (a few minutes)… Keep WinMac open.")
+                     Spacer()
+                 } else {
+-                    Text("WinMac \(release.tag_name) is available.").bold()
+-                    if release.mirror != nil {
+-                        Text("From the mirror, as GitHub didn’t answer.").foregroundStyle(.secondary)
++                    VStack(alignment: .leading, spacing: 3) {
++                        Text("WinMac \(release.tag_name) is available.").bold()
++                        if release.mirror != nil {
++                            Text("From the mirror, as GitHub didn’t answer.").foregroundStyle(.secondary)
++                        }
++                        Text("Updating removes Sidekick. Check for a compatible Sidekick release first.")
++                            .font(.caption).foregroundStyle(warning).wraps()
+                     }
+                     Spacer()
+                     if release.mirror == nil {
 --- a/tools/macos/launcher/CommunityModel.swift
 +++ b/tools/macos/launcher/CommunityModel.swift
-@@ -184,7 +184,7 @@
+@@ -240,7 +240,7 @@
  enum ConfigMapping {
      /// The player's own controls: a shared config neither carries nor changes them.
      static let personal: Set<String> = Set(inputOptions.map(\.id)).union(PadOptions.keys)
@@ -7702,7 +7682,7 @@
      static let machine: Set<String> = [
 --- a/tools/macos/launcher/Launch.swift
 +++ b/tools/macos/launcher/Launch.swift
-@@ -367,6 +367,30 @@
+@@ -375,6 +375,30 @@
      var folder = ""
      var profile = ""
      var keepLog = false
@@ -7722,7 +7702,7 @@
 +        guard sidekick else { return nil }
 +        let launch = Self.baseEnvironment.merging(environment) { _, override in override }
 +        if launch["WINMAC_SETTINGS_MENU"] == "0" {
-+            return "Turn on In-game settings (F10) under Graphics or disable Sidekick."
++            return "Turn on In-game settings (F10) in Settings → While you play, or turn off Sidekick."
 +        }
 +        if launch["WINMAC_KEYMAP"]?.lowercased() == "xbox" {
 +            return "Choose the PC or Legacy layout under Controls or disable Sidekick. You can still use a controller."
@@ -7733,7 +7713,7 @@
      var values: [String: String] = [:]
      var extra: [String: String] = [:]
 
-@@ -545,6 +569,7 @@
+@@ -557,6 +581,7 @@
              result["WINMAC_PROMPTS"] = "xbox"
              result["WINMAC_ONE_PAD"] = "0"
          }
@@ -7741,7 +7721,7 @@
          result["WINMAC_GPU"] = "metal"
          if hardwareRays {
              result["RAYS_PLUS"] = "1"
-@@ -570,6 +595,7 @@
+@@ -582,6 +607,7 @@
      }
 
      func problem(root: URL) -> String? {
@@ -7749,7 +7729,7 @@
          if let padProblem { return padProblem }
          let fm = FileManager.default
          let base = root.resolvingSymlinksInPath().path.lowercased()
-@@ -664,6 +690,10 @@
+@@ -676,6 +702,10 @@
          } else if prepareRecent {
              launch["WINMAC_PREWARM"] = "recent"
          }
@@ -7760,7 +7740,7 @@
          p.environment = launch
          return p
      }
-@@ -671,6 +701,7 @@
+@@ -683,6 +713,7 @@
      static var baseEnvironment: [String: String] {
          var env = ProcessInfo.processInfo.environment
          env.removeValue(forKey: "WM_LAUNCHER_PRESET")
@@ -7768,6 +7748,66 @@
          env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:\(NSHomeDirectory())/.cargo/bin:" + (env["PATH"] ?? "/usr/bin:/bin:/usr/sbin:/sbin")
          return env
      }
+--- a/tools/macos/launcher/PlayPage.swift
++++ b/tools/macos/launcher/PlayPage.swift
+@@ -27,6 +27,7 @@
+                 Button("Play without HDR") { answerHDR(false, thenPlay: true) }
+                 Button("Cancel", role: .cancel) {}
+             } message: { Text(HDRAdvice.text + "\n\n" + HDRAdvice.later) }
++            sidekickCard
+             if wantsHDR { hdrCard }
+             goals
+             HStack(alignment: .top, spacing: 14) {
+@@ -80,6 +81,33 @@
+         if on { s.settings.choose("WINMAC_HDR", "1") }
+         // The next question can only show once this one has closed.
+         if thenPlay { DispatchQueue.main.async { play() } }
++    }
++
++    private var sidekickCard: some View {
++        HStack(spacing: 14) {
++            Image(systemName: "iphone").font(.title2).foregroundStyle(mint).accessibilityHidden(true)
++            VStack(alignment: .leading, spacing: 3) {
++                Text("Sidekick").font(.headline)
++                if let issue = s.settings.sidekickProblem {
++                    Text(issue).font(.callout).foregroundStyle(warning).wraps()
++                } else {
++                    Text(s.settings.sidekick
++                         ? "Open S on the phone in free roam. Sidekick keeps one backup. Changes can persist."
++                         : "Add story mode shortcuts to the in-game phone. The first launch builds Sidekick.")
++                        .font(.callout).foregroundStyle(.secondary).wraps()
++                }
++                if Settings.sidekickSession {
++                    Text("Enabled by the launch script.").font(.caption).foregroundStyle(.secondary)
++                }
++            }
++            Spacer(minLength: 4)
++            Toggle("Enable Sidekick", isOn: $s.settings.sidekick)
++                .toggleStyle(.switch).labelsHidden().tint(mint)
++                .accessibilityLabel("Enable Sidekick")
++                .disabled(s.running || Settings.sidekickSession)
++        }
++        .padding(.horizontal, 18).padding(.vertical, 12)
++        .card(selected: s.settings.sidekick)
+     }
+
+     private var hdrCard: some View {
+--- a/tools/macos/tests/CatalogueTests.swift
++++ b/tools/macos/tests/CatalogueTests.swift
+@@ -10,6 +10,13 @@
+         chips(c)
+         tabs(c)
+         goals(c)
++        var phone = Settings()
++        phone.sidekick = true
++        for goal in Goal.all {
++            let chosen = goal.apply(to: phone, ram: 16)
++            precondition(chosen.sidekick && chosen.environment[Settings.phoneKey] == "1")
++            precondition(goal.matches(chosen))
++        }
+         facts(c)
+         everySwitchWorks(c)
+         try choicesInTheGame(c)
 --- a/tools/macos/tests/CommunityTests.swift
 +++ b/tools/macos/tests/CommunityTests.swift
 @@ -45,6 +45,15 @@
@@ -7788,7 +7828,7 @@
          mine.folder = "/games"
 --- a/tools/macos/tests/Launcher.swift
 +++ b/tools/macos/tests/Launcher.swift
-@@ -361,6 +361,39 @@
+@@ -362,6 +362,47 @@
      }
 
      static func main() throws {
@@ -7822,9 +7862,34 @@
 +        precondition(phone.sidekickProblem != nil)
 +        phone.values["WINMAC_KEYMAP"] = "pc"
 +        precondition(phone.sidekickProblem == nil)
++        if Settings.arm64Supported {
++            for (option, translator) in [("arm64-fex", "fex"), ("arm64-crossarch", "crossarch")] {
++                phone.values[wineRuntime.id] = option
++                let env = phone.process(root: rootURL).environment
++                precondition(env?["WINMAC_ARM64_TRANSLATOR"] == translator && env?[key] == "1")
++            }
++            phone.values[wineRuntime.id] = nil
++        }
 +        phone.sidekick = false
 +        precondition(phone.environment[key] == (Settings.sidekickSession ? "1" : nil))
 +        print("Sidekick preference, launch and compatibility checks passed")
          precondition(Settings.validCustomKey("WINMAC_OVERRIDE_2"))
          precondition(!Settings.validCustomKey("WINMAC_BAD; echo"))
          precondition(!Settings.validCustomKey("PATH"))
+--- a/tools/macos/winmac.sh
++++ b/tools/macos/winmac.sh
+@@ -54,6 +54,14 @@
+ fi
+ # The ready-built engine (tools/macos/install-engine.sh) takes the place of what Cargo builds: nothing is compiled here
+ # then, and no developer tools are needed. WINMAC_PREBUILT=0 builds from the sources although it is there.
++# Sidekick is compiled into the local engine. Keep the downloaded one for ordinary play.
++if [ "${WINMAC_CHEAT_PHONE:-0}" = 1 ]; then
++    export WINMAC_PREBUILT=0
++    if ! command -v cargo >/dev/null 2>&1; then
++        echo "Sidekick needs Rust and the WinMac build tools. See the Sidekick guide or turn off Sidekick on Play." >&2
++        exit 1
++    fi
++fi
+ PREBUILT=0
+ if [ "${WINMAC_PREBUILT:-1}" != 0 ] && [ -f "$ROOT/target/engine/engine.json" ]; then
+     PREBUILT=1

@@ -35,7 +35,8 @@ TARGETS = {
     'crates/winmac-hle/src/settings/menu.rs', 'crates/winmac-hle/src/settings/phone.rs',
     'tools/macos/launcher/CommunityModel.swift', 'tools/macos/tests/CommunityTests.swift',
     'tools/macos/launcher/App.swift', 'tools/macos/launcher/Launch.swift',
-    'tools/macos/tests/Launcher.swift', 'docs/sidekick.md',
+    'tools/macos/launcher/PlayPage.swift', 'tools/macos/tests/CatalogueTests.swift',
+    'tools/macos/winmac.sh', 'tools/macos/tests/Launcher.swift', 'docs/sidekick.md',
 }
 # These checks supplement manual review. Never read files outside the list.
 SENSITIVE = re.compile(

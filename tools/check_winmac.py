@@ -5,12 +5,14 @@ import json
 from pathlib import Path, PurePosixPath
 import plistlib
 import re
+import stat
 import subprocess
 import tempfile
 import zipfile
 
 SUPPORT = Path(__file__).resolve().parents[1] / 'package' / 'Support'
 REPO = 'sahib453/WinMac'
+ENGINE_SCRIPT = 'tools/macos/winmac.sh'
 
 
 def require(ok, message):
@@ -60,6 +62,14 @@ def check(path, manifest, version):
         require(info.get('CFBundleIdentifier') == 'com.sahib453.winmac.launcher' and
                 info.get('CFBundleShortVersionString') == version, 'Unexpected WinMac bundle or version')
         names = set(z.namelist())
+        # Play invokes these directly. A content hash alone misses a lost executable bit.
+        for script in ('tools/macos/repro-native.sh', 'tools/macos/play-main-mac.sh',
+                       ENGINE_SCRIPT, 'tools/macos/gnullvm-cc.sh'):
+            member = 'WinMac/' + script
+            require(member in names, f'Missing WinMac launch dependency: {script}')
+            mode = z.getinfo(member).external_attr >> 16
+            require(stat.S_ISREG(mode) and mode & stat.S_IXUSR,
+                    f'Expected an executable WinMac script: {script}')
         mismatches = []
         for name, expected in (manifest['inputs'] | manifest['original']).items():
             p = PurePosixPath(name)
@@ -77,8 +87,12 @@ def check(path, manifest, version):
             dest = base / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(data)
+            if name == ENGINE_SCRIPT:
+                dest.chmod(0o755)
         require(not mismatches, f'WinMac {version} needs review. Changed inputs: ' + ', '.join(mismatches))
         subprocess.run(['git', 'apply', '--whitespace=nowarn', '-'], input=patch, cwd=base, check=True)
+        require((base / ENGINE_SCRIPT).stat().st_mode & stat.S_IXUSR,
+                'Patched WinMac engine script lost its executable bit')
         for name, expected in manifest['installed'].items():
             result = base / name
             require(result.is_file() and not result.is_symlink() and sha(result.read_bytes()) == expected,

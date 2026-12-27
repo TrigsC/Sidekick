@@ -83,7 +83,9 @@ def apply(stage, name):
 
 def build(stage):
     print('Building the WinMac launcher locally. This may take a minute…', flush=True)
-    swift = ['Launch','Bindings','Controls','Update','Session','Style','SetupGuide','DualSense','App','CommunityModel','Community']
+    swift = ['Launch', 'Bindings', 'Controls', 'Update', 'Session', 'Style', 'SetupGuide', 'DualSense', 'App',
+             'CommunityModel', 'Community', 'Catalogue', 'ConfigFacts', 'Engine', 'SetupSteps',
+             'BenchmarkModel', 'BenchmarksPage', 'OpenApps', 'PlayPage', 'SettingsPage', 'SwitchesPage']
     files = ['tools/macos/launcher/'+n+'.swift' for n in swift]
     # Keep compiler caches outside the update lock. File providers can recreate
     # empty cache directories in Documents after a successful installation.
@@ -206,6 +208,8 @@ def prepare(root, work, remove):
             copy_file(root/name, stage/name)
         apply(stage, 'Sidekick.patch')
         verify(stage, final)
+        require(os.access(stage/'tools/macos/winmac.sh', os.X_OK),
+                'WinMac’s engine script cannot run. Extract the original WinMac ZIP in Finder and retry.')
         build(stage)
         receipt = dict(version=VERSION, winmac=WM, original=original, installed=final,
                        app=app_hash(stage/APP), backup=app_hash(backup))
@@ -217,7 +221,7 @@ def prepare(root, work, remove):
     if remove:
         print('Sidekick removed. WinMac restored. Saves and save backups were left in place.')
     else:
-        print(f'Sidekick {VERSION} installed. Open WinMac → Play → Enable Sidekick. The first game start may take longer.')
+        print(f'Sidekick {VERSION} installed. Open WinMac → Play and turn on Sidekick. The first game start may take longer.')
 
 
 def run(root, remove):

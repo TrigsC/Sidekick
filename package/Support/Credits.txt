@@ -1,7 +1,8 @@
-Sidekick for WinMac 0.1.13, modified December 19, 2026.
+Sidekick for WinMac 0.1.19, modified December 26, 2026.
 Unofficial story mode modification. Source patch and installer distributed under
 GPL-3.0-or-later. See LICENSE, NOTICE and docs/sidekick.md in the source patch.
-Base release at https://github.com/sahib453/WinMac/tree/v0.1.13
+Base release at https://github.com/sahib453/WinMac/tree/v0.1.19
+Ported from sahib453/WinMac, commit 6474f79743b5f5c3f444ed0aad7f7065441bb34c
 
 Phone layout, event handling and codec adapted from ScymicX/iFruit-Store
 (GPL-3.0-or-later), with a local tile and WinMac controls.
