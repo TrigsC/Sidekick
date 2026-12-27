@@ -2,7 +2,7 @@
 
 Sidekick adds an **S** icon to the in-game phone in story mode. Open it to refill health and armor, toggle God Mode, manage ammo and focus, clear a pursuit, repair a vehicle, add cash, adjust physical attributes or travel to a waypoint. In **Bond & crime**, you can change Jason and Lucia’s relationship and edit their criminal profiles.
 
-**Sidekick 0.1.7 preview** targets [WinMac 0.1.19](https://github.com/sahib453/WinMac/releases/tag/v0.1.19). Use the ZIP ending in `-WinMac-0.1.19.zip`. Sidekick 0.1.6 only works with WinMac 0.1.13.
+**Sidekick 0.1.8 preview** targets [WinMac 0.1.20](https://github.com/sahib453/WinMac/releases/tag/v0.1.20). Use the ZIP ending in `-WinMac-0.1.20.zip`. For WinMac 0.1.19, keep using Sidekick 0.1.7.
 
 You’ll need Apple Silicon, Xcode Command Line Tools, a configured WinMac installation and your own compatible Series 1.0.2.1 game. **Sidekick builds the engine locally.** [Check the build tools](#build-tools) before installing. The first Sidekick launch can take several minutes. Turning it off lets WinMac use the ready-built engine again if installed.
 
@@ -10,6 +10,7 @@ You’ll need Apple Silicon, Xcode Command Line Tools, a configured WinMac insta
 
 | WinMac version | Sidekick version | Where to get it |
 | --- | --- | --- |
+| 0.1.20 | 0.1.8 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.8/Sidekick-0.1.8-preview-WinMac-0.1.20.zip) · [SHA-256](https://github.com/TrigsC/Sidekick/releases/download/v0.1.8/Sidekick-0.1.8-preview-WinMac-0.1.20.zip.sha256) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.8) |
 | 0.1.19 | 0.1.7 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.7/Sidekick-0.1.7-preview-WinMac-0.1.19.zip) · [SHA-256](https://github.com/TrigsC/Sidekick/releases/download/v0.1.7/Sidekick-0.1.7-preview-WinMac-0.1.19.zip.sha256) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.7) |
 | 0.1.13 | 0.1.6 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.6/Sidekick-0.1.6-preview-WinMac-0.1.13.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.6) |
 | 0.1.11 | 0.1.5 preview | [Download ZIP](https://github.com/TrigsC/Sidekick/releases/download/v0.1.5/Sidekick-0.1.5-preview-WinMac-0.1.11.zip) · [Release notes](https://github.com/TrigsC/Sidekick/releases/tag/v0.1.5) |
@@ -27,11 +28,11 @@ Each installer checks the exact WinMac version. If you don’t see a matching ZI
 
 ## Wine runtime
 
-In WinMac 0.1.19, choose **Settings → Speed and memory → Wine runtime**. One Sidekick installation works across runtimes. Start with **Rosetta 2** if you’re setting up WinMac for the first time. **Native ARM64 (FEX or CrossArch)** is experimental and requires separate setup in WinMac. Make a manual save before switching runtimes because they share saves by default.
+In WinMac 0.1.20, choose **Settings → Speed and memory → Wine runtime**. One Sidekick installation works across runtimes. Start with **Rosetta 2** if you’re setting up WinMac for the first time. **Native ARM64 (FEX or CrossArch)** is experimental and requires separate setup in WinMac. Make a manual save before switching runtimes because they share saves by default.
 
 For initial testing, use Metal and turn off hardware rays under **Settings → Picture → Lighting**. Keep **Settings → While you play → In-game settings (F10)** on and choose **PC** or **Legacy** in **Controls → Control layout**.
 
-On an Apple Silicon Mac, scripted tests with a copied save opened the phone, switched God Mode on and off, equipped full armor and verified the rolling backup under Rosetta 2, FEX and CrossArch. These short tests used Metal with hardware rays off. Combat immunity, controller input and long sessions were outside this check.
+On WinMac 0.1.20 with an M5 Pro, scripted tests with a copied save opened the phone, switched God Mode on and off, equipped full armor and verified the rolling backup under Rosetta 2, FEX and CrossArch. These short tests used Metal with hardware rays off. Combat immunity, controller input and long sessions were outside this check.
 
 ## Build tools
 
@@ -51,10 +52,10 @@ Run the second command from that folder so Rust uses WinMac’s pinned toolchain
 1. Make a separate manual save. Quit the game and WinMac.
 2. Get the matching ZIP from the table above or your local build. Extract it in Finder and keep the **Support** folder beside the commands.
 3. Double-click **Install or Update Sidekick.command**. Choose the folder containing both **WinMac.app** and **setup.sh**. Wait for the installer to finish.
-4. Open **WinMac.app** and choose a [Wine runtime](#wine-runtime) in Settings. On the **Play** page, turn on **Sidekick** just below the banner, then click **Play**.
+4. Open **WinMac.app** and choose a [Wine runtime](#wine-runtime) in Settings. On the **Play** page, turn on **Sidekick** just below the banner, then click **Play**. Changing performance goals or loading saved configs preserves the switch.
 5. In free roam press D-pad Up or the Up Arrow. Select **S** on the fourth row.
 
-The preview is unsigned. Read the guide included in your ZIP or the [0.1.7 Mac installation guide](package/Read%20Me.txt) for the verification prompt, controls, backups and troubleshooting.
+The preview is unsigned. Read the guide included in your ZIP or the [0.1.8 Mac installation guide](package/Read%20Me.txt) for the verification prompt, controls, backups and troubleshooting.
 
 ## Bond & crime
 
@@ -68,7 +69,7 @@ Each character has a separate criminal profile. Select **+** on Jason’s or Luc
 
 Before each supported launch with **Sidekick** turned on, WinMac copies your existing saves and verifies every file. Only then does it replace the previous automatic backup. If copying or verification fails, startup stops and your previous backup stays intact. Turning Sidekick off or uninstalling it leaves the backup alone.
 
-WinMac 0.1.19 shares saves across runtimes by default. Check **Setup → Saves** for the folder. A custom `data_dir` or `WINMAC_DATA_DIR` takes precedence. WinMac keeps migration copies in `Backups`, separately from Sidekick’s rolling backup.
+WinMac 0.1.20 shares saves across runtimes by default. Check **Setup → Saves** for the folder. A custom `data_dir` or `WINMAC_DATA_DIR` takes precedence. WinMac keeps migration copies in `Backups`, separately from Sidekick’s rolling backup.
 
 **Keep a separate manual save.** The backup captures the start of your most recent session. If you save a change you regret, restore the backup **before launching with Sidekick again**. Cash, stats and story progress can persist.
 
@@ -118,7 +119,7 @@ Run `python3 -I tools/check_winmac.py` for the same release checks or pass `--ar
 
 Run `python3 tools/release.py` from the repository root to produce the player ZIP and SHA-256 checksum in `dist/`. Only the listed package files enter the ZIP. Use `python3 tools/release.py --check` for a read-only check of the package and Git file list.
 
-Review [Sidekick.patch](package/Support/Sidekick.patch) against a clean WinMac 0.1.19 source tree. The Rust and Swift tests are included in the patch. The installed feature guide and research credits are in `docs/sidekick.md` inside WinMac.
+Review [Sidekick.patch](package/Support/Sidekick.patch) against a clean WinMac 0.1.20 source tree. The Rust and Swift tests are included in the patch. The installed feature guide and research credits are in `docs/sidekick.md` inside WinMac.
 
 ## License
 

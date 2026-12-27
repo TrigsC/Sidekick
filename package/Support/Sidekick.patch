@@ -6564,7 +6564,7 @@
  #[cfg(any(windows, test))]
  #[path = "pad_map.rs"]
  mod pad_map;
-@@ -732,6 +741,24 @@
+@@ -749,6 +758,24 @@
      // SAFETY: bound, before any title thread starts. The vehicle observer
      // checks the code locations and the call before installing.
      unsafe { vehicle_notch::install(&image) };
@@ -6617,7 +6617,7 @@
          Band::Title => TITLE_H,
          Band::Rule => RULE_H,
          Band::Bars(_) | Band::Head => 2 * look.row,
-@@ -314,6 +319,16 @@
+@@ -315,6 +320,16 @@
          let rh = row_height(&row.band, &look);
          let (y0, y1) = (px(y), px(y + rh));
          match &row.band {
@@ -6634,7 +6634,7 @@
              Band::Title => fill(one, y0, width - one, y1, TITLE_BAND),
              Band::Selected => fill(px(look.margin / 2), y0, width - px(look.margin / 2), y1, SELECTED_BAND),
              Band::Rule => {
-@@ -592,6 +607,9 @@
+@@ -593,6 +608,9 @@
                  continue;
              }
              let look_of = |panel: &Panel| match place {
@@ -6797,7 +6797,7 @@
 +}
 --- a/crates/winmac-hle/src/modules/gameinput.rs
 +++ b/crates/winmac-hle/src/modules/gameinput.rs
-@@ -195,6 +195,7 @@
+@@ -245,6 +245,7 @@
          "Left" => 0x25,
          "Right" => 0x27,
          // The settings menu's key (`crate::settings`), for a scripted run.
@@ -6805,7 +6805,7 @@
          "F10" => 0x79,
          k if k.len() == 1 && k.as_bytes()[0].is_ascii_alphanumeric() => k.as_bytes()[0].to_ascii_uppercase(),
          _ => return None,
-@@ -291,6 +292,7 @@
+@@ -341,6 +342,7 @@
  /// The host actions held before filtering, including the View + Menu chord.
  fn menu_actions(pads: &[Option<PadState>; PADS], keys: &[KeyState]) -> u32 {
      use crate::settings as menu;
@@ -6813,7 +6813,7 @@
      // Virtual keys: F10, the arrows, Enter, Escape, Tab, Page Up, Page Down.
      const KEYS: [(u8, u32); 10] = [
          (0x79, menu::TOGGLE),
-@@ -318,6 +320,13 @@
+@@ -368,6 +370,13 @@
          .iter()
          .filter(|(vk, _)| keys.iter().any(|k| k.virtual_key == *vk))
          .fold(0, |all, (_, action)| all | action);
@@ -7559,7 +7559,7 @@
 --- /dev/null
 +++ b/docs/sidekick.md
 @@ -0,0 +1,91 @@
-+# Sidekick for WinMac 0.1.19
++# Sidekick for WinMac 0.1.20
 +
 +Open **WinMac.app → Play**, turn on **Sidekick** below the banner, then click **Play**. This preference starts off and saves with your launcher profile. Turn it off before the next launch for a regular session. Use Metal with In-game settings (F10) enabled and PC or Legacy controls.
 +
@@ -7628,7 +7628,7 @@
 +
 +Keep a separate manual story save. Cash, attributes and gameplay outcomes can persist after disabling or removing Sidekick. Before each supported launch with Sidekick enabled, WinMac copies existing saves to `sidekick-backups/before-<timestamp>/saves` in the title data folder. It verifies every file before removing older automatic backups. A copy or verification failure stops startup and preserves the previous backup. Disabling or uninstalling Sidekick leaves the backup in place.
 +
-+WinMac 0.1.19 shares saves across Rosetta 2 and Native ARM64 Wine by default. Check **Setup → Saves** for the active folder. A custom `data_dir` or `WINMAC_DATA_DIR` takes precedence. WinMac’s migration copies in `Backups` are separate from Sidekick’s rolling backup.
++WinMac 0.1.20 shares saves across Rosetta 2 and Native ARM64 Wine by default. Check **Setup → Saves** for the active folder. A custom `data_dir` or `WINMAC_DATA_DIR` takes precedence. WinMac’s migration copies in `Backups` are separate from Sidekick’s rolling backup.
 +
 +**Upgrading from 0.1.2 or earlier?** Move any backups you want to keep outside `sidekick-backups` before launching with Sidekick enabled. The first successful backup replaces older automatic copies.
 +
@@ -7652,7 +7652,7 @@
 +Run `cargo test --locked -p winmac -p winmac-hle -p winmac-gpu` for the local test suites. The launch log should say “Cheat phone    ready”. After a WinMac update, review the changes before reapplying them to another version.
 --- a/tools/macos/launcher/App.swift
 +++ b/tools/macos/launcher/App.swift
-@@ -182,9 +182,13 @@
+@@ -184,9 +184,13 @@
                           : "Building \(release.tag_name) from the mirror (a few minutes)… Keep WinMac open.")
                      Spacer()
                  } else {
@@ -7680,9 +7680,19 @@
 
      /// Switches that describe one machine's install or session, or that the launcher adds by itself.
      static let machine: Set<String> = [
+@@ -339,6 +339,9 @@
+         // Folders, paths and other switches no shared config carries stay this Mac's.
+         out.extra = current.extra.filter { !ConfigMapping.shareable($0.key) }.merging(extra) { _, saved in saved }
+         out.values[ConfigMapping.runtimeKey] = current.values[ConfigMapping.runtimeKey]
++        // Applying a saved graphics configuration must not enable or disable Sidekick.
++        out.values[Settings.phoneKey] = current.values[Settings.phoneKey]
++        out.extra[Settings.phoneKey] = current.extra[Settings.phoneKey]
+         return out
+     }
+
 --- a/tools/macos/launcher/Launch.swift
 +++ b/tools/macos/launcher/Launch.swift
-@@ -375,6 +375,30 @@
+@@ -377,6 +377,30 @@
      var folder = ""
      var profile = ""
      var keepLog = false
@@ -7713,7 +7723,7 @@
      var values: [String: String] = [:]
      var extra: [String: String] = [:]
 
-@@ -557,6 +581,7 @@
+@@ -610,6 +634,7 @@
              result["WINMAC_PROMPTS"] = "xbox"
              result["WINMAC_ONE_PAD"] = "0"
          }
@@ -7721,7 +7731,7 @@
          result["WINMAC_GPU"] = "metal"
          if hardwareRays {
              result["RAYS_PLUS"] = "1"
-@@ -582,6 +607,7 @@
+@@ -635,6 +660,7 @@
      }
 
      func problem(root: URL) -> String? {
@@ -7729,7 +7739,7 @@
          if let padProblem { return padProblem }
          let fm = FileManager.default
          let base = root.resolvingSymlinksInPath().path.lowercased()
-@@ -676,6 +702,10 @@
+@@ -729,6 +755,10 @@
          } else if prepareRecent {
              launch["WINMAC_PREWARM"] = "recent"
          }
@@ -7740,7 +7750,7 @@
          p.environment = launch
          return p
      }
-@@ -683,6 +713,7 @@
+@@ -736,6 +766,7 @@
      static var baseEnvironment: [String: String] {
          var env = ProcessInfo.processInfo.environment
          env.removeValue(forKey: "WM_LAUNCHER_PRESET")
@@ -7806,26 +7816,33 @@
 +            precondition(goal.matches(chosen))
 +        }
          facts(c)
-         everySwitchWorks(c)
-         try choicesInTheGame(c)
+         switchesReachTheGame(c)
+         optionsReachTheGame()
 --- a/tools/macos/tests/CommunityTests.swift
 +++ b/tools/macos/tests/CommunityTests.swift
-@@ -45,6 +45,15 @@
-         precondition(m1.matchScore(chip: "M2", family: 8, ram: 16) < any16.matchScore(chip: "M2", family: 8, ram: 16))
-
-         // Applying the maintainer's set: FSR 4 Lite and Balanced are the launcher's defaults, so they stay unset.
+@@ -52,6 +52,22 @@
+         precondition(ConfigMapping.apply(foreign, to: tied).extra == local, "this Mac's folders must stay")
+         precondition(SavedConfig(name: "Saved", switches: foreign).apply(to: tied).extra == local, "this Mac's folders must stay")
+         precondition(ConfigMapping.switches(from: tied).keys.allSatisfy { local[$0] == nil }, "this Mac's folders must not be shared")
++
 +        // The player's Sidekick choice stays local in either direction.
 +        var phone = Settings()
 +        phone.sidekick = true
 +        precondition(ConfigMapping.switches(from: phone)[Settings.phoneKey] == nil)
 +        precondition(ConfigMapping.apply([:], to: phone).sidekick)
 +        precondition(ConfigMapping.apply([Settings.phoneKey: "0"], to: phone).sidekick)
++        let enabled = SavedConfig(name: "Enabled", from: phone)
++        let imported = SavedConfig(name: "Imported", switches: [Settings.phoneKey: "0"])
++        precondition(imported.apply(to: phone).sidekick)
 +        phone.sidekick = false
++        precondition(enabled.apply(to: phone).sidekick == Settings.sidekickSession)
++        var legacy = phone
++        legacy.extra[Settings.phoneKey] = "1"
++        precondition(imported.apply(to: legacy).sidekick)
 +        precondition(ConfigMapping.apply([Settings.phoneKey: "1"], to: phone).sidekick == Settings.sidekickSession)
-+
+
+         // Applying the maintainer's set: FSR 4 Lite and Balanced are the launcher's defaults, so they stay unset.
          var mine = Settings()
-         mine.exe = "/game.exe"
-         mine.folder = "/games"
 --- a/tools/macos/tests/Launcher.swift
 +++ b/tools/macos/tests/Launcher.swift
 @@ -362,6 +362,47 @@
@@ -7878,7 +7895,7 @@
          precondition(!Settings.validCustomKey("PATH"))
 --- a/tools/macos/winmac.sh
 +++ b/tools/macos/winmac.sh
-@@ -54,6 +54,14 @@
+@@ -63,6 +63,14 @@
  fi
  # The ready-built engine (tools/macos/install-engine.sh) takes the place of what Cargo builds: nothing is compiled here
  # then, and no developer tools are needed. WINMAC_PREBUILT=0 builds from the sources although it is there.
